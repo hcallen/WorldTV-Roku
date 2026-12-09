@@ -3,7 +3,6 @@
     <interface>
         <field id="itemContent" type="node" onChange="onContent" />
         <field id="itemHasFocus" type="boolean" onChange="onFocus" />
-        <field id="listHasFocus" type="boolean" onChange="onFocus" />
         <field id="focusPercent" type="float" onChange="onFocus" />
     </interface>
     <children>
@@ -12,13 +11,17 @@
         <Label id="numLabel" translation="[10, 30]" width="50" height="30"
                horizAlign="right" color="0x7D8B9FFF" font="font:SmallestBoldSystemFont" />
 
-        <!-- Rounded channel logo tile -->
+        <!-- Channel logo tile (light slate for logos, dark card for country / add rows) -->
         <Poster id="logoTile" translation="[76, 14]" width="104" height="62"
                 uri="pkg:/images/ui/logo_tile.9.png" />
         <Label id="logoFallback" translation="[76, 26]" width="104" height="38"
                horizAlign="center" color="0x1E293BFF" font="font:SmallBoldSystemFont" />
         <Poster id="logoImg" translation="[84, 19]" width="88" height="52"
                 loadWidth="176" loadHeight="104" loadDisplayMode="scaleToFit" />
+
+        <!-- Special row icon (Country / Add a channel) -->
+        <Poster id="specialIcon" translation="[26, 25]" width="40" height="40"
+                loadDisplayMode="scaleToFit" visible="false" />
 
         <Label id="playMark" translation="[200, 17]" width="24" height="30"
                text=">" color="0x60A5FAFF" font="font:SmallBoldSystemFont" visible="false" />
@@ -29,6 +32,8 @@
 
         <Poster id="favIcon" translation="[790, 31]" width="28" height="28"
                 uri="pkg:/images/ui/ic_star_gold.png" visible="false" />
+        <Poster id="chevronIcon" translation="[790, 29]" width="30" height="30"
+                uri="pkg:/images/ui/ic_chevron.png" visible="false" />
     </children>
     <script type="text/brightscript" uri="pkg:/components/ChannelItem.brs" />
 </component>

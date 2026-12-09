@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="CountryItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+    </interface>
+    <children>
+        <Poster id="bg" width="880" height="74" uri="pkg:/images/ui/card_idle.9.png" />
+        <Poster id="codePill" translation="[20, 17]" width="64" height="40"
+                uri="pkg:/images/ui/badge_pill.9.png" />
+        <Label id="codeLabel" translation="[20, 24]" width="64" height="28"
+               horizAlign="center" color="0x93C5FDFF" font="font:SmallestBoldSystemFont" />
+        <Label id="titleLabel" translation="[104, 21]" width="580" height="32"
+               color="0xF1F5F9FF" font="font:SmallBoldSystemFont" />
+        <Label id="metaLabel" translation="[694, 23]" width="160" height="28"
+               horizAlign="right" color="0x8B9BB2FF" font="font:SmallestBoldSystemFont" />
+    </children>
+    <script type="text/brightscript" uri="pkg:/components/CountryItem.brs" />
+</component>

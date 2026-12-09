@@ -4,10 +4,12 @@ sub init()
     m.logoTile = m.top.findNode("logoTile")
     m.logoFallback = m.top.findNode("logoFallback")
     m.logoImg = m.top.findNode("logoImg")
+    m.specialIcon = m.top.findNode("specialIcon")
     m.playMark = m.top.findNode("playMark")
     m.nameLabel = m.top.findNode("nameLabel")
     m.metaLabel = m.top.findNode("metaLabel")
     m.favIcon = m.top.findNode("favIcon")
+    m.chevronIcon = m.top.findNode("chevronIcon")
 
     m.logoImg.observeField("loadStatus", "onLogoStatus")
 end sub
@@ -15,41 +17,73 @@ end sub
 sub onContent()
     c = m.top.itemContent
     if c = invalid then return
-    m.numLabel.text = c.shortDescriptionLine1
-    m.nameLabel.text = c.title
-    m.metaLabel.text = c.description
 
     flags = ""
     if c.shortDescriptionLine2 <> invalid then flags = c.shortDescriptionLine2
+    m.isCountry = (Instr(1, flags, "country") > 0)
+    m.isAdd = (Instr(1, flags, "add") > 0)
     m.isFav = (Instr(1, flags, "fav") > 0)
     m.isPlaying = (Instr(1, flags, "play") > 0)
 
-    m.favIcon.visible = m.isFav
-    if m.isPlaying
-        m.playMark.visible = true
-        m.nameLabel.translation = [224, 15]
-        m.nameLabel.width = 552
-    else
-        m.playMark.visible = false
-        m.nameLabel.translation = [200, 15]
-        m.nameLabel.width = 576
-    end if
+    m.nameLabel.text = c.title
+    m.metaLabel.text = c.description
 
-    m.logoFallback.text = makeMonogram(c.title)
-    if c.HDPosterUrl <> invalid and c.HDPosterUrl <> ""
-        m.logoImg.uri = c.HDPosterUrl
-        m.logoImg.visible = true
+    if m.isCountry or m.isAdd
+        m.numLabel.visible = false
+        m.logoTile.visible = false
         m.logoFallback.visible = false
-    else
-        m.logoImg.uri = ""
         m.logoImg.visible = false
-        m.logoFallback.visible = true
+        m.playMark.visible = false
+        m.favIcon.visible = false
+        m.specialIcon.visible = true
+        if m.isCountry
+            m.specialIcon.uri = "pkg:/images/ui/ic_globe.png"
+            m.chevronIcon.visible = true
+        else
+            m.specialIcon.uri = "pkg:/images/ui/ic_plus.png"
+            m.chevronIcon.visible = false
+        end if
+        m.nameLabel.translation = [84, 15]
+        m.nameLabel.width = 690
+        m.metaLabel.translation = [84, 51]
+        m.metaLabel.width = 690
+    else
+        m.specialIcon.visible = false
+        m.chevronIcon.visible = false
+        m.numLabel.visible = true
+        m.numLabel.text = c.shortDescriptionLine1
+        m.logoTile.visible = true
+        m.favIcon.visible = m.isFav
+
+        if m.isPlaying
+            m.playMark.visible = true
+            m.nameLabel.translation = [224, 15]
+            m.nameLabel.width = 552
+        else
+            m.playMark.visible = false
+            m.nameLabel.translation = [200, 15]
+            m.nameLabel.width = 576
+        end if
+        m.metaLabel.translation = [200, 51]
+        m.metaLabel.width = 576
+
+        m.logoFallback.text = makeMonogram(c.title)
+        if c.HDPosterUrl <> invalid and c.HDPosterUrl <> ""
+            m.logoImg.uri = c.HDPosterUrl
+            m.logoImg.visible = true
+            m.logoFallback.visible = false
+        else
+            m.logoImg.uri = ""
+            m.logoImg.visible = false
+            m.logoFallback.visible = true
+        end if
     end if
 
     updateStyle()
 end sub
 
 sub onLogoStatus()
+    if m.isCountry = true or m.isAdd = true then return
     st = m.logoImg.loadStatus
     if st = "ready"
         m.logoImg.visible = true
@@ -83,7 +117,7 @@ sub updateStyle()
         m.metaLabel.color = "0xBFDBFEFF"
         m.numLabel.color = "0x93C5FDFF"
         m.playMark.color = "0x93C5FDFF"
-    else if m.isPlaying = true
+    else if m.isPlaying = true or m.isCountry = true
         m.bg.uri = "pkg:/images/ui/card_active.9.png"
         m.bg.visible = true
         m.nameLabel.color = "0xFFFFFFFF"
