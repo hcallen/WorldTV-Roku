@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="OptionItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+    </interface>
+    <children>
+        <Poster id="bg" width="660" height="88" uri="pkg:/images/ui/card_idle.9.png" />
+        <Poster id="icon" translation="[24, 26]" width="36" height="36"
+                loadDisplayMode="scaleToFit" visible="false" />
+        <Label id="titleLabel" translation="[76, 16]" width="560" height="32"
+               color="0xF1F5F9FF" font="font:SmallBoldSystemFont" />
+        <Label id="subLabel" translation="[76, 49]" width="560" height="26"
+               color="0x60A5FAFF" font="font:SmallestBoldSystemFont" />
+    </children>
+    <script type="text/brightscript" uri="pkg:/components/OptionItem.brs" />
+</component>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SettingItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+    </interface>
+    <children>
+        <Poster id="bg" width="880" height="86" uri="pkg:/images/ui/card_idle.9.png" />
+        <Label id="titleLabel" translation="[28, 15]" width="560" height="32"
+               color="0xF1F5F9FF" font="font:SmallBoldSystemFont" />
+        <Label id="descLabel" translation="[28, 49]" width="560" height="24"
+               color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+        <Label id="valLabel" translation="[590, 28]" width="262" height="32"
+               horizAlign="right" color="0x60A5FAFF" font="font:SmallBoldSystemFont" />
+    </children>
+    <script type="text/brightscript" uri="pkg:/components/SettingItem.brs" />
+</component>

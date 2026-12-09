@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <children>
+        <!-- Ambient midnight radial gradient background -->
+        <Poster id="rootBg" width="1920" height="1080" uri="pkg:/images/ui/bg_main.png" />
+
+        <!-- Browse guide UI (hidden in full screen) -->
+        <Group id="browseGroup">
+            <!-- Left column: Brand + TV/Radio segmented pill + Menu (collapsible) -->
+            <Group id="menuColumn">
+                <Poster id="brandIcon" translation="[48, 34]" width="44" height="44"
+                        uri="pkg:/images/ui/brand_globe.png" />
+                <Label id="appTitle" translation="[106, 33]" width="256" height="48"
+                       text="WorldTV" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
+                <Group id="searchBtn" translation="[378, 32]">
+                    <Poster id="searchBtnBg" width="50" height="48" uri="pkg:/images/ui/card_idle.9.png" />
+                    <Poster id="searchBtnIcon" translation="[13, 12]" width="24" height="24"
+                            uri="pkg:/images/ui/ic_search.png" />
+                </Group>
+
+                <!-- Segmented TV / Radio switcher -->
+                <Group id="modeSwitch" translation="[48, 96]">
+                    <Poster width="380" height="58" uri="pkg:/images/ui/track_pill.9.png" />
+                    <Group id="tvBtn" translation="[5, 5]">
+                        <Poster id="tvBtnBg" width="182" height="48" uri="pkg:/images/ui/pill_blue.9.png" />
+                        <Poster id="tvBtnIcon" translation="[46, 12]" width="24" height="24"
+                                uri="pkg:/images/ui/ic_tv.png" />
+                        <Label id="tvBtnLabel" translation="[80, 10]" width="74" height="30"
+                               text="TV" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+                    </Group>
+                    <Group id="radioBtn" translation="[193, 5]">
+                        <Poster id="radioBtnBg" width="182" height="48" visible="false" />
+                        <Poster id="radioBtnIcon" translation="[34, 12]" width="24" height="24"
+                                uri="pkg:/images/ui/ic_radio.png" opacity="0.65" />
+                        <Label id="radioBtnLabel" translation="[68, 10]" width="96" height="30"
+                               text="Radio" color="0x94A3B8FF" font="font:SmallBoldSystemFont" />
+                    </Group>
+                </Group>
+
+                <MarkupList id="menuList" translation="[48, 174]"
+                            itemComponentName="MenuItem"
+                            itemSize="[380, 54]"
+                            itemSpacing="[0, 4]"
+                            numRows="14"
+                            vertFocusAnimationStyle="floatingFocus"
+                            clippingRect="[0, 0, 380, 808]"
+                            drawFocusFeedback="false" />
+            </Group>
+
+            <!-- Middle column: Channel list + Country category filter chips -->
+            <Group id="listColumn" translation="[56, 0]">
+                <Label id="listTitle" translation="[8, 30]" width="680" height="48"
+                       text="United States" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
+                <Label id="listCount" translation="[694, 42]" width="140" height="32"
+                       horizAlign="right" text="" color="0x7D8B9FFF" font="font:SmallSystemFont" />
+
+                <!-- Horizontal category / genre filter chips (shown for country lists) -->
+                <Group id="chipBar" translation="[0, 88]" clippingRect="[0, 0, 840, 52]" visible="false">
+                    <Group id="chipRow" />
+                </Group>
+
+                <MarkupList id="channelList" translation="[0, 102]"
+                            itemComponentName="ChannelItem"
+                            itemSize="[840, 90]"
+                            itemSpacing="[0, 10]"
+                            numRows="9"
+                            vertFocusAnimationStyle="floatingFocus"
+                            clippingRect="[0, 0, 840, 890]"
+                            drawFocusFeedback="false" />
+                <Label id="listStatus" translation="[20, 340]" width="800" height="120"
+                       horizAlign="center" wrap="true" text="Loading channels..."
+                       color="0x8B9BB2FF" font="font:SmallSystemFont" visible="false" />
+            </Group>
+
+            <!-- Right column: Preview frame + Now playing + Remote hints -->
+            <Poster id="previewFrame" translation="[940, 48]" width="924" height="520"
+                    uri="pkg:/images/ui/preview_frame.9.png" />
+
+            <Group id="nowPanel" translation="[944, 592]">
+                <Group id="previewLiveBadge" translation="[0, 6]" visible="false">
+                    <Poster width="66" height="28" uri="pkg:/images/ui/badge_live.9.png" />
+                    <Label translation="[0, 4]" width="66" height="22" horizAlign="center"
+                           text="LIVE" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
+                </Group>
+                <Label id="nowName" translation="[0, 0]" width="920" height="54"
+                       text="Nothing playing" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
+                <Label id="nowMeta" translation="[0, 56]" width="920" height="34"
+                       text="" color="0x94A3B8FF" font="font:SmallSystemFont" />
+                <Rectangle id="nowDivider" translation="[0, 106]" width="920" height="2" color="0x1E293BFF" />
+                <Label id="hintsLabel" translation="[0, 128]" width="920" height="280"
+                       wrap="true" color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+            </Group>
+        </Group>
+
+        <!-- Player container (moves between preview slot and full screen) -->
+        <Group id="playerBox" translation="[942, 50]">
+            <Rectangle id="playerBg" width="920" height="516" color="0x05080EFF" />
+            <Video id="videoPlayer" width="920" height="516"
+                   enableUI="false" enableTrickPlay="false" />
+            <Audio id="audioPlayer" />
+
+            <!-- Radio Now Playing stage (preview + full screen) -->
+            <Group id="radioStage" visible="false">
+                <Poster id="radioStageBg" width="920" height="516" uri="pkg:/images/ui/bg_radio.png" />
+                <Poster id="radioLogoCard" translation="[360, 158]" width="200" height="200"
+                        uri="pkg:/images/ui/logo_tile_dark.9.png" />
+                <Poster id="radioLogo" translation="[384, 182]" width="152" height="152"
+                        loadDisplayMode="scaleToFit" />
+                <Poster id="radioFallbackIcon" translation="[400, 198]" width="120" height="120"
+                        uri="pkg:/images/ui/ic_radio_large.png" />
+                <Label id="radioStageName" translation="[260, 526]" width="1400" height="52"
+                       horizAlign="center" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" visible="false" />
+                <Label id="radioStageMeta" translation="[260, 590]" width="1400" height="36"
+                       horizAlign="center" color="0x94A3B8FF" font="font:SmallSystemFont" visible="false" />
+                <Label id="radioStageClock" translation="[260, 650]" width="1400" height="32"
+                       horizAlign="center" color="0x64748BFF" font="font:SmallestBoldSystemFont" visible="false" />
+            </Group>
+
+            <!-- Loading / error overlay inside playerBox -->
+            <Label id="playerStatus" translation="[40, 224]" width="840" height="80"
+                   horizAlign="center" vertAlign="center" wrap="true"
+                   text="Pick a channel to start watching" color="0x94A3B8FF" font="font:SmallSystemFont" />
+        </Group>
+
+        <!-- Full-screen info bar (smooth bottom fade scrim) -->
+        <Group id="infoBar" translation="[0, 780]" visible="false">
+            <Poster width="1920" height="300" uri="pkg:/images/ui/scrim_bottom.png" />
+            <Group id="infoLiveBadge" translation="[72, 128]">
+                <Poster width="68" height="30" uri="pkg:/images/ui/badge_live.9.png" />
+                <Label translation="[0, 5]" width="68" height="22" horizAlign="center"
+                       text="LIVE" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
+            </Group>
+            <Label id="infoName" translation="[156, 118]" width="1690" height="52"
+                   color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+            <Label id="infoMeta" translation="[72, 180]" width="1776" height="36"
+                   color="0xCBD5E1FF" font="font:SmallSystemFont" />
+            <Label id="infoHint" translation="[72, 230]" width="1776" height="32"
+                   color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+        </Group>
+
+        <!-- * Options floating drawer -->
+        <Group id="optionsOverlay" visible="false">
+            <Rectangle width="1920" height="1080" color="0x000000A8" />
+            <Poster translation="[1160, 56]" width="712" height="968"
+                    uri="pkg:/images/ui/drawer_panel.9.png" />
+            <Label translation="[1196, 88]" width="640" height="50"
+                   text="Options" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
+            <Label translation="[1196, 144]" width="640" height="30"
+                   text="OK  choose   ·   LEFT or BACK  close"
+                   color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+            <MarkupList id="optionsList" translation="[1186, 198]"
+                        itemComponentName="OptionItem"
+                        itemSize="[660, 88]"
+                        itemSpacing="[0, 12]"
+                        numRows="7"
+                        vertFocusAnimationStyle="floatingFocus"
+                        clippingRect="[0, 0, 660, 760]"
+                        drawFocusFeedback="false" />
+        </Group>
+
+        <!-- Settings overlay -->
+        <Group id="settingsOverlay" visible="false">
+            <Poster width="1920" height="1080" uri="pkg:/images/ui/bg_main.png" />
+            <Poster translation="[520, 48]" width="38" height="38"
+                    uri="pkg:/images/ui/ic_settings.png" />
+            <Label translation="[574, 42]" width="720" height="52"
+                   text="Settings" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
+            <Label translation="[520, 100]" width="880" height="30"
+                   text="OK or LEFT / RIGHT to change   ·   BACK to close"
+                   color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+            <MarkupList id="settingsList" translation="[520, 144]"
+                        itemComponentName="SettingItem"
+                        itemSize="[880, 86]"
+                        itemSpacing="[0, 8]"
+                        numRows="9"
+                        vertFocusAnimationStyle="floatingFocus"
+                        clippingRect="[0, 0, 880, 872]"
+                        drawFocusFeedback="false" />
+        </Group>
+
+        <!-- Floating rounded toast pill -->
+        <Group id="toastBox" translation="[660, 962]" visible="false">
+            <Poster width="600" height="60" uri="pkg:/images/ui/toast_pill.9.png" />
+            <Label id="toastLabel" translation="[24, 15]" width="552" height="32"
+                   horizAlign="center" color="0xF8FAFCFF" font="font:SmallBoldSystemFont" />
+        </Group>
+
+        <!-- Timers & focus target -->
+        <Group id="fsFocus" focusable="true" />
+        <Timer id="holdOkTimer" duration="0.5" repeat="false" />
+        <Timer id="infoTimer" duration="5" repeat="false" />
+        <Timer id="toastTimer" duration="2.4" repeat="false" />
+        <Timer id="sleepTimer" duration="15" repeat="true" />
+        <Timer id="clockTimer" duration="30" repeat="true" />
+    </children>
+
+    <script type="text/brightscript" uri="pkg:/source/storage.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+</component>

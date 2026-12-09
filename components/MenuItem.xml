@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MenuItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+    </interface>
+    <children>
+        <Poster id="bg" width="380" height="54" visible="false" />
+        <Poster id="icon" translation="[18, 14]" width="26" height="26"
+                loadDisplayMode="scaleToFit" visible="false" />
+        <Label id="titleLabel" translation="[56, 13]" width="266" height="30"
+               color="0xE6EDF3FF" font="font:SmallBoldSystemFont" />
+        <Label id="countLabel" translation="[316, 15]" width="52" height="24"
+               horizAlign="right" color="0x7D8B9FFF" font="font:SmallestSystemFont" />
+    </children>
+    <script type="text/brightscript" uri="pkg:/components/MenuItem.brs" />
+</component>

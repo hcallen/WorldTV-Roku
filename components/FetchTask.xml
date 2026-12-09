@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="FetchTask" extends="Task">
+    <interface>
+        <field id="requestType" type="string" />
+        <field id="param" type="string" />
+        <field id="token" type="integer" value="0" />
+        <field id="result" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/FetchTask.brs" />
+</component>

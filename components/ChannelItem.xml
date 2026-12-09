@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ChannelItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+    </interface>
+    <children>
+        <Poster id="bg" width="840" height="90" uri="pkg:/images/ui/card_idle.9.png" />
+
+        <Label id="numLabel" translation="[10, 30]" width="50" height="30"
+               horizAlign="right" color="0x7D8B9FFF" font="font:SmallestBoldSystemFont" />
+
+        <!-- Rounded channel logo tile -->
+        <Poster id="logoTile" translation="[76, 14]" width="104" height="62"
+                uri="pkg:/images/ui/logo_tile.9.png" />
+        <Label id="logoFallback" translation="[76, 26]" width="104" height="38"
+               horizAlign="center" color="0x1E293BFF" font="font:SmallBoldSystemFont" />
+        <Poster id="logoImg" translation="[84, 19]" width="88" height="52"
+                loadWidth="176" loadHeight="104" loadDisplayMode="scaleToFit" />
+
+        <Label id="playMark" translation="[200, 17]" width="24" height="30"
+               text=">" color="0x60A5FAFF" font="font:SmallBoldSystemFont" visible="false" />
+        <Label id="nameLabel" translation="[200, 15]" width="576" height="34"
+               color="0xF1F5F9FF" font="font:SmallBoldSystemFont" />
+        <Label id="metaLabel" translation="[200, 51]" width="576" height="24"
+               color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+
+        <Poster id="favIcon" translation="[790, 31]" width="28" height="28"
+                uri="pkg:/images/ui/ic_star_gold.png" visible="false" />
+    </children>
+    <script type="text/brightscript" uri="pkg:/components/ChannelItem.brs" />
+</component>
