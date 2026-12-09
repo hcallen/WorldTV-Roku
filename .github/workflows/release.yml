@@ -1,0 +1,59 @@
+name: Package WorldTV for Roku
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package Roku ZIP
+        run: |
+          zip -q -r WorldTV-Roku.zip manifest source components images
+          ls -lh WorldTV-Roku.zip
+
+      - name: Keep ZIP as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WorldTV-Roku-zip
+          path: WorldTV-Roku.zip
+
+      # One release per version, tagged v<major>.<minor> (or v<major>.<minor>.<build> if build > 0)
+      # from manifest. Pushing again without changing the version replaces that release.
+      # Latest download URL:
+      # https://github.com/hcallen/WorldTV-Roku/releases/latest/download/WorldTV-Roku.zip
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MAJOR=$(sed -n 's/^major_version=//p' manifest | tr -d '\r')
+          MINOR=$(sed -n 's/^minor_version=//p' manifest | tr -d '\r')
+          BUILD=$(sed -n 's/^build_version=//p' manifest | tr -d '\r')
+          if [ -n "$BUILD" ] && [ "$BUILD" != "0" ]; then
+            VERSION="${MAJOR}.${MINOR}.${BUILD}"
+          else
+            VERSION="${MAJOR}.${MINOR}"
+          fi
+          git log -1 --pretty=%B | grep -v '^Co-Authored-By:' > notes.md
+          gh release delete "v$VERSION" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "v$VERSION" WorldTV-Roku.zip \
+            --title "WorldTV for Roku $VERSION" \
+            --notes-file notes.md --target "$GITHUB_SHA" --latest
+
+      # Only the newest three releases are kept; older ones (and their tags) are removed.
+      - name: Remove old releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' |
+          while read -r tag; do
+            [ -n "$tag" ] && gh release delete "$tag" --cleanup-tag --yes
+          done
