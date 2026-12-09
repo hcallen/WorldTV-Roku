@@ -328,18 +328,16 @@ sub onFetchResult(event as Object)
     if req = "tv_countries"
         if res.ok and res.items.Count() > 0
             m.tvCountries = res.items
-            if not m.radioMode
-                buildMenu()
-                if m.activeGroupType = "tv_country" then m.listTitle.text = countryName(m.lastTvCountry, false)
+            if not m.radioMode and m.activeGroupType = "tv_country"
+                m.listTitle.text = countryName(m.lastTvCountry, false)
             end if
         end if
         return
     else if req = "radio_countries"
         if res.ok and res.items.Count() > 0
             m.radioCountries = res.items
-            if m.radioMode
-                buildMenu()
-                if m.activeGroupType = "radio_country" then m.listTitle.text = countryName(m.lastRadioCountry, true)
+            if m.radioMode and m.activeGroupType = "radio_country"
+                m.listTitle.text = countryName(m.lastRadioCountry, true)
             end if
         end if
         return
@@ -696,41 +694,6 @@ sub buildMenu()
     end if
     items.Push({ type: "stats", id: "stats", title: "Stats", count: "", icon: "pkg:/images/ui/ic_stats.png" })
     items.Push({ type: "settings", id: "settings", title: "Settings", count: "", icon: "pkg:/images/ui/ic_settings.png" })
-
-    ' Put Countries right after Settings (matches Android TV menu.jpg!)
-    if not m.radioMode
-        items.Push({ type: "header", id: "h_ctry", title: "TV BY COUNTRY", count: "", icon: "" })
-        m.menuCountryStartIdx = items.Count()
-        if m.tvCountries.Count() = 0
-            items.Push({ type: "tv_country", id: "US", title: "United States", count: "", icon: "" })
-            items.Push({ type: "tv_country", id: "GB", title: "United Kingdom", count: "", icon: "" })
-            items.Push({ type: "tv_country", id: "CA", title: "Canada", count: "", icon: "" })
-            items.Push({ type: "tv_country", id: "DE", title: "Germany", count: "", icon: "" })
-            items.Push({ type: "tv_country", id: "FR", title: "France", count: "", icon: "" })
-            items.Push({ type: "tv_country", id: "JP", title: "Japan", count: "", icon: "" })
-        else
-            for each c in m.tvCountries
-                items.Push({ type: "tv_country", id: c.code, title: c.name, count: "", icon: "" })
-            end for
-        end if
-    else
-        items.Push({ type: "header", id: "h_rctry", title: "RADIO BY COUNTRY", count: "", icon: "" })
-        m.menuCountryStartIdx = items.Count()
-        if m.radioCountries.Count() = 0
-            items.Push({ type: "radio_country", id: "US", title: "United States", count: "", icon: "" })
-            items.Push({ type: "radio_country", id: "GB", title: "United Kingdom", count: "", icon: "" })
-            items.Push({ type: "radio_country", id: "CA", title: "Canada", count: "", icon: "" })
-            items.Push({ type: "radio_country", id: "DE", title: "Germany", count: "", icon: "" })
-            items.Push({ type: "radio_country", id: "FR", title: "France", count: "", icon: "" })
-            items.Push({ type: "radio_country", id: "JP", title: "Japan", count: "", icon: "" })
-        else
-            for each c in m.radioCountries
-                cnt = ""
-                if c.count <> invalid then cnt = c.count.ToStr()
-                items.Push({ type: "radio_country", id: c.code, title: c.name, count: cnt, icon: "" })
-            end for
-        end if
-    end if
 
     m.menuItems = items
     rootNode = CreateObject("roSGNode", "ContentNode")
@@ -2172,7 +2135,6 @@ sub updateHints(where as String)
     else
         txt = "OK   ·   open" + Chr(10)
         txt = txt + "RIGHT   ·   go into channel list" + Chr(10)
-        txt = txt + "<< / >>   ·   jump countries A-Z" + Chr(10)
         txt = txt + "UP at top   ·   TV / Radio switch"
     end if
     m.hintsLabel.text = txt
@@ -2419,33 +2381,12 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             updateModeButtons()
             updateHints("mode")
             return true
-        else if key = "fastforward"
-            ' Jump by letter forward through countries in the menu!
-            curIdx = m.menuList.itemFocused
-            if curIdx < m.menuCountryStartIdx
-                m.menuList.jumpToItem = m.menuCountryStartIdx
-                if m.menuCountryStartIdx < m.menuItems.Count()
-                    showToast("Countries: " + UCase(Left(m.menuItems[m.menuCountryStartIdx].title, 1)))
-                end if
-            else
-                nxt = JumpByLetterIndex(m.menuItems, curIdx, 1, m.menuCountryStartIdx)
-                m.menuList.jumpToItem = nxt
-                showToast("Countries: " + UCase(Left(m.menuItems[nxt].title, 1)) + " — " + m.menuItems[nxt].title)
-            end if
-            return true
         else if key = "rewind"
-            curIdx = m.menuList.itemFocused
-            if curIdx >= m.menuCountryStartIdx
-                nxt = JumpByLetterIndex(m.menuItems, curIdx, -1, m.menuCountryStartIdx)
-                m.menuList.jumpToItem = nxt
-                showToast("Countries: " + UCase(Left(m.menuItems[nxt].title, 1)) + " — " + m.menuItems[nxt].title)
-            else
-                m.menuList.jumpToItem = 0
-                m.modeBtnFocus = iifStr(m.radioMode, "2", "1").ToInt()
-                m.fsFocus.setFocus(true)
-                updateModeButtons()
-                updateHints("mode")
-            end if
+            m.menuList.jumpToItem = 0
+            m.modeBtnFocus = iifStr(m.radioMode, "2", "1").ToInt()
+            m.fsFocus.setFocus(true)
+            updateModeButtons()
+            updateHints("mode")
             return true
         else if key = "right"
             if (m.shownCountries.Count() + m.shownChannels.Count()) > 0 or m.showAddRow

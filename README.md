@@ -4,7 +4,7 @@
 
 > Looking for Google TV, Android TV, or Amazon Fire TV? See the companion Android version at **[hcallen/WorldTV](https://github.com/hcallen/WorldTV)**.
 
-WorldTV for Roku (`v0.2`) is a lightweight native Roku channel built to mirror [WorldTV for Android TV](https://github.com/hcallen/WorldTV). It streams public live TV channels from [iptv-org](https://github.com/iptv-org/iptv) and internet radio stations from [radio-browser.info](https://www.radio-browser.info), with TV-remote navigation, country search, fast A–Z country jumping, custom stream links, stats, and full-screen quick options.
+WorldTV for Roku (`v0.3`) is a lightweight native Roku channel built to mirror [WorldTV for Android TV](https://github.com/hcallen/WorldTV). It streams public live TV channels from [iptv-org](https://github.com/iptv-org/iptv) and internet radio stations from [radio-browser.info](https://www.radio-browser.info), with TV-remote navigation, country search, fast A–Z country jumping, custom stream links, stats, and full-screen quick options.
 
 WorldTV hosts no video or audio; it only plays publicly listed streams. Some channels may be offline or geo-blocked in your region.
 
@@ -27,8 +27,7 @@ WorldTV hosts no video or audio; it only plays publicly listed streams. Some cha
 
 ### Finding countries & channels fast
 - **Combined Search (`🔍`):** Searches **countries AND channels/stations together**, putting matching countries at the top (`Country · OK to open`) so you can jump straight to any country. Supports 2-letter codes (`us`, `gb`, `jp`), common aliases (`uk`, `usa`, `holland`, `turkey`, `czech republic`, `korea`, `uae`, `brasil`, `deutschland`…), and accent-insensitive matching.
-- **Countries (A–Z) picker (`🌍`):** Accessible right beside the title or in the menu — press **`←` / `→`** to jump instantaneously by letter (`A → B → C … Z`) with a large letter indicator badge.
-- **Fast menu letter-jumping:** `TV BY COUNTRY` / `RADIO BY COUNTRY` sits directly beneath Settings in the left menu, and **`<<` / `>>`** (Rewind / Fast-Forward) jumps through countries letter-by-letter.
+- **Countries (A–Z) picker (`🌍`):** Accessible right beside the title or in the menu — press **`←` / `→`** to jump instantaneously by letter (`A → B → C … Z`) with a large letter indicator badge, keeping the left menu compact and fast.
 - **Category & genre filter chips:** When browsing a country, press **UP** from row 1 to filter by TV category or radio genre without leaving the country.
 - **Sort lists:** Order by Default, Most played, or A–Z.
 
@@ -61,7 +60,7 @@ Navigation mirrors [WorldTV for Android TV](https://github.com/hcallen/WorldTV):
 | **Left menu** | `↑` / `↓` | Move highlight |
 | | `OK` | Open the highlighted entry and move into its list |
 | | `→` | Move into the list already showing |
-| | `<<` / `>>` (Rewind / Fast-Forward) | Jump countries A–Z (or jump to top) |
+| | `<<` (Rewind) | Jump to top and `TV / Radio` switch |
 | | `↑` at the top (`Favorites`) | Jump to `TV / Radio` switch (`↑` again jumps to top `🔍` Search & `🌍` Countries buttons) |
 | | `BACK` (twice) | Exit WorldTV |
 | **Countries (A–Z) picker** | `←` / `→` (or `<<` / `>>`) | Jump by letter (`A → B → C … Z`) |
@@ -99,7 +98,7 @@ Navigation mirrors [WorldTV for Android TV](https://github.com/hcallen/WorldTV):
 ## Project layout
 
 ```
-manifest                    Roku channel manifest (FHD 1080p, v0.2)
+manifest                    Roku channel manifest (FHD 1080p, v0.3)
 source/
   main.brs                  SceneGraph entry point
   storage.brs               roRegistrySection persistence (settings, favorites, recents, custom links, stats, resume)
