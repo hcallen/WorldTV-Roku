@@ -4,7 +4,7 @@
 
 > Looking for Google TV, Android TV, or Amazon Fire TV? See the companion Android version at **[hcallen/WorldTV](https://github.com/hcallen/WorldTV)**.
 
-WorldTV for Roku (`v0.3`) is a lightweight native Roku channel built to mirror [WorldTV for Android TV](https://github.com/hcallen/WorldTV). It streams public live TV channels from [iptv-org](https://github.com/iptv-org/iptv) and internet radio stations from [radio-browser.info](https://www.radio-browser.info), with TV-remote navigation, country search, fast A–Z country jumping, custom stream links, stats, and full-screen quick options.
+WorldTV for Roku (`v0.4`) is a lightweight native Roku channel built to mirror [WorldTV for Android TV](https://github.com/hcallen/WorldTV). It streams public live TV channels from [iptv-org](https://github.com/iptv-org/iptv) and internet radio stations from [radio-browser.info](https://www.radio-browser.info), with TV-remote navigation, country search, fast A–Z country jumping, custom stream links, stats, and full-screen quick options.
 
 WorldTV hosts no video or audio; it only plays publicly listed streams. Some channels may be offline or geo-blocked in your region.
 
@@ -30,6 +30,10 @@ WorldTV hosts no video or audio; it only plays publicly listed streams. Some cha
 - **Countries (A–Z) picker (`🌍`):** Accessible right beside the title or in the menu — press **`←` / `→`** to jump instantaneously by letter (`A → B → C … Z`) with a large letter indicator badge, keeping the left menu compact and fast.
 - **Category & genre filter chips:** When browsing a country, press **UP** from row 1 to filter by TV category or radio genre without leaving the country.
 - **Sort lists:** Order by Default, Most played, or A–Z.
+
+### Languages
+- **Menu language:** English, Español, Français, Deutsch, Português, Italiano or Bahasa Indonesia, or the Roku's own language. Menus, settings, messages, on-screen help and channel categories are translated, and switching applies straight away.
+- **Broadcast language:** Show only channels and stations in one of 34 languages (Spanish, Arabic, Hindi, Japanese, …). Country lists, category chips and Random channel / station all follow it, and the list title shows the language (`United States · Spanish`).
 
 ### Watching & listening
 - **Live TV & Internet Radio:** Public TV channels via lightweight per-country/category `.m3u` lists (tailored for Roku memory limits), plus thousands of radio stations (MP3, AAC, FLAC, HLS) from `radio-browser.info`.
@@ -75,7 +79,7 @@ Navigation mirrors [WorldTV for Android TV](https://github.com/hcallen/WorldTV):
 | | `BACK` | Return to guide **in the channel list** |
 | **Options drawer** | `OK` / `←` or `BACK` | Choose option / close drawer |
 | **Stats** | `OK` on a row / `BACK` | Play that channel or station / close Stats |
-| **Settings** | `OK` or `←` / `→` | Change highlighted setting (`OK` on **Random picks from** opens the A–Z Country Picker) |
+| **Settings** | `OK` or `←` / `→` | Change highlighted setting (`OK` on **Menu language** or **Broadcast language** opens a list to pick from; `OK` on **Random picks from** opens the A–Z Country Picker) |
 | | `BACK` | Close Settings |
 
 ## Installing (Sideloading to Roku)
@@ -98,11 +102,13 @@ Navigation mirrors [WorldTV for Android TV](https://github.com/hcallen/WorldTV):
 ## Project layout
 
 ```
-manifest                    Roku channel manifest (FHD 1080p, v0.3)
+manifest                    Roku channel manifest (FHD 1080p, v0.4)
 source/
   main.brs                  SceneGraph entry point
   storage.brs               roRegistrySection persistence (settings, favorites, recents, custom links, stats, resume)
   countries.brs             Country search, common aliases, accent folding & A–Z letter jump
+  i18n.brs                  Menu language (Loc / LocF lookups) and the broadcast-language list
+  i18n_data.brs             Translations for Spanish, French, German, Portuguese, Italian & Indonesian
 components/
   MainScene.xml / .brs      Guide UI, collapsible sidebar, category chips, search, A–Z picker, stats, settings & playback
   FetchTask.xml / .brs      Background Task fetching iptv-org M3Us & radio-browser.info JSON

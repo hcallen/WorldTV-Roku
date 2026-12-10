@@ -54,6 +54,26 @@ sub executeFetch()
             res.error = "Couldn't load channels for this category"
         end if
 
+    else if req = "tv_language" or req = "tv_lang_index"
+        iso3 = LCase(param)
+        body = HttpGet("https://iptv-org.github.io/iptv/languages/" + iso3 + ".m3u")
+        if body <> ""
+            res.ok = true
+            res.items = ParseM3u(body, "")
+        else
+            res.error = "Couldn't load channels for this language"
+        end if
+
+    else if req = "radio_language"
+        q = UrlEncode(param)
+        body = RadioGet("/json/stations/bylanguageexact/" + q + "?hidebroken=true&order=clickcount&reverse=true&limit=250")
+        if body <> ""
+            res.ok = true
+            res.items = ParseRadioStations(body)
+        else
+            res.error = "Couldn't load stations for this language"
+        end if
+
     else if req = "radio_countries"
         body = RadioGet("/json/countries?hidebroken=true")
         if body <> ""
@@ -320,6 +340,11 @@ function ParseRadioStations(body as String) as Object
             metaParts.Push(codecName)
         end if
 
+        langStr = ""
+        if s.language <> invalid then langStr = LCase(s.language)
+        langCodes = ""
+        if s.languagecodes <> invalid then langCodes = LCase(s.languagecodes)
+
         out.Push({
             id: uuid
             name: name
@@ -329,6 +354,8 @@ function ParseRadioStations(body as String) as Object
             country: country
             group: genreTag
             codec: codecName
+            lang: langStr
+            langCodes: langCodes
             geoBlocked: false
             isRadio: true
         })

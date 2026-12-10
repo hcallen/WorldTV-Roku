@@ -148,9 +148,9 @@
             <Rectangle width="1920" height="1080" color="0x000000A8" />
             <Poster translation="[1160, 56]" width="712" height="968"
                     uri="pkg:/images/ui/drawer_panel.9.png" />
-            <Label translation="[1196, 88]" width="640" height="50"
+            <Label id="optionsTitle" translation="[1196, 88]" width="640" height="50"
                    text="Options" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
-            <Label translation="[1196, 144]" width="640" height="30"
+            <Label id="optionsHint" translation="[1196, 144]" width="640" height="30"
                    text="OK  choose   ·   LEFT or BACK  close"
                    color="0x8B9BB2FF" font="font:SmallestSystemFont" />
             <MarkupList id="optionsList" translation="[1186, 198]"
@@ -193,16 +193,16 @@
             <Poster width="1920" height="1080" uri="pkg:/images/ui/bg_main.png" />
             <Poster translation="[520, 48]" width="38" height="38"
                     uri="pkg:/images/ui/ic_stats.png" />
-            <Label translation="[574, 42]" width="720" height="52"
+            <Label id="statsTitle" translation="[574, 42]" width="720" height="52"
                    text="Stats" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
-            <Label translation="[520, 100]" width="880" height="30"
+            <Label id="statsHint" translation="[520, 100]" width="880" height="30"
                    text="OK on a channel or station to play   ·   BACK to close"
                    color="0x8B9BB2FF" font="font:SmallestSystemFont" />
 
             <!-- Summary KPI cards -->
             <Group translation="[520, 148]">
                 <Poster width="280" height="124" uri="pkg:/images/ui/card_idle.9.png" />
-                <Label translation="[22, 18]" width="236" height="24" text="TIME TUNED IN"
+                <Label id="statTimeHdr" translation="[22, 18]" width="236" height="24" text="TIME TUNED IN"
                        color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
                 <Label id="statTimeVal" translation="[22, 46]" width="236" height="40" text="0 min"
                        color="0xF8FAFCFF" font="font:MediumBoldSystemFont" />
@@ -210,7 +210,7 @@
                        color="0x60A5FAFF" font="font:SmallestSystemFont" />
 
                 <Poster translation="[300, 0]" width="280" height="124" uri="pkg:/images/ui/card_idle.9.png" />
-                <Label translation="[322, 18]" width="236" height="24" text="COUNTRIES"
+                <Label id="statCountriesHdr" translation="[322, 18]" width="236" height="24" text="COUNTRIES"
                        color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
                 <Label id="statCountriesVal" translation="[322, 46]" width="236" height="40" text="0"
                        color="0xF8FAFCFF" font="font:MediumBoldSystemFont" />
@@ -218,7 +218,7 @@
                        color="0x8B9BB2FF" font="font:SmallestSystemFont" />
 
                 <Poster translation="[600, 0]" width="280" height="124" uri="pkg:/images/ui/card_idle.9.png" />
-                <Label translation="[622, 18]" width="236" height="24" text="SAVED"
+                <Label id="statSavedHdr" translation="[622, 18]" width="236" height="24" text="SAVED"
                        color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
                 <Label id="statSavedVal" translation="[622, 46]" width="236" height="40" text="0 favorites"
                        color="0xF8FAFCFF" font="font:MediumBoldSystemFont" />
@@ -226,8 +226,8 @@
                        color="0x8B9BB2FF" font="font:SmallestSystemFont" />
             </Group>
 
-            <Label translation="[526, 298]" width="840" height="28"
-                   text="MOST PLAYED" color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
+            <Label id="statMostPlayedHdr" translation="[526, 298]" width="840" height="28"
+                   text="YOUR MOST PLAYED" color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
             <MarkupList id="statsList" translation="[540, 336]"
                         itemComponentName="ChannelItem"
                         itemSize="[840, 90]"
@@ -246,9 +246,9 @@
             <Poster width="1920" height="1080" uri="pkg:/images/ui/bg_main.png" />
             <Poster translation="[520, 48]" width="38" height="38"
                     uri="pkg:/images/ui/ic_settings.png" />
-            <Label translation="[574, 42]" width="720" height="52"
+            <Label id="settingsTitle" translation="[574, 42]" width="720" height="52"
                    text="Settings" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
-            <Label translation="[520, 100]" width="880" height="30"
+            <Label id="settingsHint" translation="[520, 100]" width="880" height="30"
                    text="OK or LEFT / RIGHT to change   ·   BACK to close"
                    color="0x8B9BB2FF" font="font:SmallestSystemFont" />
             <MarkupList id="settingsList" translation="[520, 144]"
@@ -280,5 +280,7 @@
 
     <script type="text/brightscript" uri="pkg:/source/storage.brs" />
     <script type="text/brightscript" uri="pkg:/source/countries.brs" />
+    <script type="text/brightscript" uri="pkg:/source/i18n_data.brs" />
+    <script type="text/brightscript" uri="pkg:/source/i18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
 </component>
