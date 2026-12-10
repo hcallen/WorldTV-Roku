@@ -251,13 +251,15 @@
             <Label id="settingsHint" translation="[520, 100]" width="880" height="30"
                    text="OK or LEFT / RIGHT to change   ·   BACK to close"
                    color="0x8B9BB2FF" font="font:SmallestSystemFont" />
-            <MarkupList id="settingsList" translation="[520, 144]"
+            <Label id="settingsSection" translation="[528, 146]" width="860" height="26"
+                   text="" color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
+            <MarkupList id="settingsList" translation="[520, 184]"
                         itemComponentName="SettingItem"
                         itemSize="[880, 86]"
                         itemSpacing="[0, 8]"
                         numRows="9"
                         vertFocusAnimationStyle="floatingFocus"
-                        clippingRect="[0, 0, 880, 872]"
+                        clippingRect="[0, 0, 880, 846]"
                         drawFocusFeedback="false" />
         </Group>
 

@@ -1986,7 +1986,7 @@ sub onOptionSelected()
     else if act = "fav"
         res = ToggleFavoriteList(m.favorites, m.current)
         m.favorites = res.list
-        showToast(iifStr(res.added, "Added to favorites", "Removed from favorites"))
+        showToast(Loc(iifStr(res.added, "Added to favorites", "Removed from favorites")))
         refreshChannelListMarkers()
         updateRadioStage()
         openOptions()
@@ -2012,6 +2012,8 @@ end sub
 sub openSettings()
     m.settingKeys = []
     rootNode = CreateObject("roSGNode", "ContentNode")
+    m.settingSectionName = ""
+    m.settingSections = []
 
     addSettingHeader(rootNode, Loc("LANGUAGE"))
     addSettingRow(rootNode, "lang", Loc("Menu language"), Loc("Language for menus and messages"),
@@ -2074,27 +2076,41 @@ sub openSettings()
     fCount = m.failedUrls.Count()
     addSettingRow(rootNode, "clearFailed", Loc("Clear failed streams"), Loc("Retry previously failed streams"), fCount.ToStr())
 
+    ' Already open (a value changed): update the rows in place, so the selection and highlight stay put.
+    if m.settingsOverlay.visible and copySettingsContent(rootNode, m.settingsList.content) then return
+
     prev = m.settingsList.itemFocused
-    if prev < 1 or prev >= m.settingKeys.Count() or m.settingKeys[prev] = "__header__"
-        prev = 1
-    end if
-    m.lastSettingIdx = prev
+    if prev < 0 or prev >= m.settingKeys.Count() then prev = 0
     m.settingsList.content = rootNode
     m.settingsOverlay.visible = true
     m.settingsList.setFocus(true)
     m.settingsList.jumpToItem = prev
+    updateSettingsSection()
 end sub
 
+' Copies titles and values onto the list's existing content when the layout is the same. Returns false otherwise.
+function copySettingsContent(src as Object, dst as Object) as Boolean
+    if dst = invalid or src.getChildCount() <> dst.getChildCount() then return false
+    for i = 0 to src.getChildCount() - 1
+        si = src.getChild(i)
+        di = dst.getChild(i)
+        if di.title <> si.title then di.title = si.title
+        if di.description <> si.description then di.description = si.description
+        if di.shortDescriptionLine1 <> si.shortDescriptionLine1 then di.shortDescriptionLine1 = si.shortDescriptionLine1
+    end for
+    updateSettingsSection()
+    return true
+end function
+
+' Section names aren't rows (a row you could land on but not use); the label above the list shows the
+' section of whichever setting is selected.
 sub addSettingHeader(rootNode as Object, title as String)
-    m.settingKeys.Push("__header__")
-    node = rootNode.CreateChild("ContentNode")
-    node.title = title
-    node.description = "__header__"
-    node.shortDescriptionLine1 = ""
+    m.settingSectionName = title
 end sub
 
 sub addSettingRow(rootNode as Object, key as String, title as String, desc as String, val as String)
     m.settingKeys.Push(key)
+    m.settingSections.Push(m.settingSectionName)
     node = rootNode.CreateChild("ContentNode")
     node.title = title
     node.description = desc
@@ -2108,21 +2124,14 @@ sub addSettingRow(rootNode as Object, key as String, title as String, desc as St
 end sub
 
 sub onSettingsFocused()
+    updateSettingsSection()
+end sub
+
+sub updateSettingsSection()
+    lbl = m.top.findNode("settingsSection")
     idx = m.settingsList.itemFocused
-    if idx < 0 or idx >= m.settingKeys.Count() then return
-    if m.settingKeys[idx] = "__header__"
-        if idx = 0
-            m.settingsList.jumpToItem = 1
-        else if idx > m.lastSettingIdx and idx + 1 < m.settingKeys.Count()
-            m.settingsList.jumpToItem = idx + 1
-        else if idx > 1
-            m.settingsList.jumpToItem = idx - 1
-        else
-            m.settingsList.jumpToItem = 1
-        end if
-        return
-    end if
-    m.lastSettingIdx = idx
+    if lbl = invalid or m.settingSections = invalid then return
+    if idx >= 0 and idx < m.settingSections.Count() then lbl.text = m.settingSections[idx]
 end sub
 
 sub closeSettings()
@@ -2249,7 +2258,6 @@ sub stepSetting(delta as Integer, fromOk = false as Boolean)
         showToast(Loc("Failed streams list cleared"))
     end if
     openSettings()
-    m.settingsList.jumpToItem = idx
 end sub
 
 function cycleValue(vals as Object, cur as String, delta as Integer) as String
@@ -2701,7 +2709,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                 else
                     res = ToggleFavoriteList(m.favorites, target)
                     m.favorites = res.list
-                    showToast(iifStr(res.added, "Added to favorites", "Removed from favorites"))
+                    showToast(Loc(iifStr(res.added, "Added to favorites", "Removed from favorites")))
                     refreshChannelListMarkers()
                 end if
             end if

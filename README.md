@@ -4,7 +4,7 @@
 
 > Looking for Google TV, Android TV, or Amazon Fire TV? See the companion Android version at **[hcallen/WorldTV](https://github.com/hcallen/WorldTV)**.
 
-WorldTV for Roku (`v0.4`) is a lightweight native Roku channel built to mirror [WorldTV for Android TV](https://github.com/hcallen/WorldTV). It streams public live TV channels from [iptv-org](https://github.com/iptv-org/iptv) and internet radio stations from [radio-browser.info](https://www.radio-browser.info), with TV-remote navigation, country search, fast A–Z country jumping, custom stream links, stats, and full-screen quick options.
+WorldTV for Roku (`v0.4.1`) is a lightweight native Roku channel built to mirror [WorldTV for Android TV](https://github.com/hcallen/WorldTV). It streams public live TV channels from [iptv-org](https://github.com/iptv-org/iptv) and internet radio stations from [radio-browser.info](https://www.radio-browser.info), with TV-remote navigation, country search, fast A–Z country jumping, custom stream links, stats, and full-screen quick options.
 
 WorldTV hosts no video or audio; it only plays publicly listed streams. Some channels may be offline or geo-blocked in your region.
 
@@ -102,7 +102,7 @@ Navigation mirrors [WorldTV for Android TV](https://github.com/hcallen/WorldTV):
 ## Project layout
 
 ```
-manifest                    Roku channel manifest (FHD 1080p, v0.4)
+manifest                    Roku channel manifest (FHD 1080p, v0.4.1)
 source/
   main.brs                  SceneGraph entry point
   storage.brs               roRegistrySection persistence (settings, favorites, recents, custom links, stats, resume)

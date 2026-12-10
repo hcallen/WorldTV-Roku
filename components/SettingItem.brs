@@ -8,6 +8,18 @@ end sub
 sub onContent()
     c = m.top.itemContent
     if c = invalid then return
+    ' Settings change their values in place; watch this row's fields so it redraws.
+    if m.watched = invalid or not m.watched.isSameNode(c)
+        if m.watched <> invalid
+            m.watched.unobserveFieldScoped("title")
+            m.watched.unobserveFieldScoped("description")
+            m.watched.unobserveFieldScoped("shortDescriptionLine1")
+        end if
+        c.observeFieldScoped("title", "onContent")
+        c.observeFieldScoped("description", "onContent")
+        c.observeFieldScoped("shortDescriptionLine1", "onContent")
+        m.watched = c
+    end if
     isHeader = (c.description = "__header__")
     m.titleLabel.text = c.title
     if isHeader
