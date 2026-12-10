@@ -20,8 +20,8 @@ WorldTV hosts no video or audio; it only plays publicly listed streams. Some cha
 | **Radio Now Playing:** artwork card, bitrate/genre info, local clock & InfoBar | **Full-screen Options (`Hold OK`):** captions, sleep timer, favorites, previous & random |
 | ![My channels screen with Add a channel row](docs/screenshots/my-channels.jpg) | ![Stats screen with time tuned in, countries explored, and most played](docs/screenshots/stats.jpg) |
 | **My channels / My stations:** add your own HLS, MP3, or AAC stream links | **Stats:** time tuned in, TV/Radio split, countries explored & clickable most played |
-| ![Settings screen with Start-up and Browsing sections](docs/screenshots/settings.jpg) | ![Random picks from country picker with A–Z letter jump](docs/screenshots/random-country.jpg) |
-| **Settings:** Start-up/Resume, Browsing, Random, Playback & Data | **Random country picker:** pick any country with `←` / `→` jump by letter |
+| ![Settings with the current section shown above the list](docs/screenshots/settings.jpg) | ![Random picks from country picker with A–Z letter jump](docs/screenshots/random-country.jpg) |
+| **Settings:** Language, Start-up, Browsing, Random, Playback & Data; the section name shows above the list | **Random country picker:** pick any country with `←` / `→` jump by letter |
 
 ## Features
 
