@@ -48,6 +48,23 @@ WorldTV hosts no video or audio; it only plays publicly listed streams. Some cha
 
 > **Platform differences vs Android TV:** Because Roku OS decodes a single hardware video stream at a time and runs in a sandboxed BrightScript/SceneGraph environment without 3D Canvas drawing or local HTTP server sockets, features like 2–4 stream Multi-View, the 3D globe, and Wi-Fi backup/sync live in [hcallen/WorldTV](https://github.com/hcallen/WorldTV). On Roku, the instant **🌍 Countries (A–Z)** picker replaces the 3D globe for fast country browsing.
 
+## Installing (Sideloading to Roku)
+
+1. **Enable Developer Mode on your Roku:**
+   - Press **`Home ×3`, `Up ×2`, `Right`, `Left`, `Right`, `Left`, `Right`** on your Roku remote.
+   - Note your Roku's IP address, enable the installer, set a developer password, and let the Roku reboot.
+2. **Deploy from source:**
+   ```sh
+   cp .env.example .env
+   # Edit .env and set ROKU_IP and ROKU_PASS
+   ./deploy.sh
+   ```
+   Or download the pre-packaged `.zip` from [Releases](https://github.com/hcallen/WorldTV-Roku/releases) and upload it at `http://<ROKU_IP>/` (username `rokudev`).
+3. **Optional live debug logs:**
+   ```sh
+   nc <ROKU_IP> 8085
+   ```
+
 ## Remote controls
 
 Navigation mirrors [WorldTV for Android TV](https://github.com/hcallen/WorldTV):
@@ -81,23 +98,6 @@ Navigation mirrors [WorldTV for Android TV](https://github.com/hcallen/WorldTV):
 | **Stats** | `OK` on a row / `BACK` | Play that channel or station / close Stats |
 | **Settings** | `OK` or `←` / `→` | Change highlighted setting (`OK` on **Menu language** or **Broadcast language** opens a list to pick from; `OK` on **Random picks from** opens the A–Z Country Picker) |
 | | `BACK` | Close Settings |
-
-## Installing (Sideloading to Roku)
-
-1. **Enable Developer Mode on your Roku:**
-   - Press **`Home ×3`, `Up ×2`, `Right`, `Left`, `Right`, `Left`, `Right`** on your Roku remote.
-   - Note your Roku's IP address, enable the installer, set a developer password, and let the Roku reboot.
-2. **Deploy from source:**
-   ```sh
-   cp .env.example .env
-   # Edit .env and set ROKU_IP and ROKU_PASS
-   ./deploy.sh
-   ```
-   Or download the pre-packaged `.zip` from [Releases](https://github.com/hcallen/WorldTV-Roku/releases) and upload it at `http://<ROKU_IP>/` (username `rokudev`).
-3. **Optional live debug logs:**
-   ```sh
-   nc <ROKU_IP> 8085
-   ```
 
 ## Project layout
 
