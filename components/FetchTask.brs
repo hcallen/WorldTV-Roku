@@ -15,7 +15,7 @@ sub executeFetch()
             if type(arr) = "roArray"
                 countries = []
                 for each c in arr
-                    if c.code <> invalid and c.name <> invalid and Len(c.code) = 2
+                    if type(c) = "roAssociativeArray" and c.code <> invalid and c.name <> invalid and Len(c.code) = 2
                         countries.Push({
                             code: UCase(c.code)
                             name: c.name
@@ -54,12 +54,22 @@ sub executeFetch()
             res.error = "Couldn't load channels for this category"
         end if
 
-    else if req = "tv_language" or req = "tv_lang_index"
+    else if req = "tv_language"
         iso3 = LCase(param)
         body = HttpGet("https://iptv-org.github.io/iptv/languages/" + iso3 + ".m3u")
         if body <> ""
             res.ok = true
             res.items = ParseM3u(body, "")
+        else
+            res.error = "Couldn't load channels for this language"
+        end if
+
+    else if req = "tv_lang_index"
+        iso3 = LCase(param)
+        body = HttpGet("https://iptv-org.github.io/iptv/languages/" + iso3 + ".m3u")
+        if body <> ""
+            res.ok = true
+            res.items = ParseM3uUrls(body)
         else
             res.error = "Couldn't load channels for this language"
         end if
@@ -81,7 +91,7 @@ sub executeFetch()
             if type(arr) = "roArray"
                 countries = []
                 for each c in arr
-                    if c.iso_3166_1 <> invalid and Len(c.iso_3166_1) = 2 and c.name <> invalid and c.name <> "" and c.stationcount <> invalid and c.stationcount > 0
+                    if type(c) = "roAssociativeArray" and c.iso_3166_1 <> invalid and Len(c.iso_3166_1) = 2 and c.name <> invalid and c.name <> "" and c.stationcount <> invalid and c.stationcount > 0
                         countries.Push({
                             code: UCase(c.iso_3166_1)
                             name: c.name
@@ -153,7 +163,8 @@ function HttpGet(url as String) as String
     if xfer.AsyncGetToString()
         msg = wait(12000, port)
         if type(msg) = "roUrlEvent"
-            if msg.GetResponseCode() >= 200 and msg.GetResponseCode() < 400
+            code = msg.GetResponseCode()
+            if code >= 200 and code < 300
                 return msg.GetString()
             end if
         else
@@ -192,9 +203,28 @@ function ExtractAttr(line as String, attr as String) as String
     return Mid(line, startPos, endPos - startPos)
 end function
 
+' Lightweight URL extractor with no 500-item cap for broadcast language index filtering.
+function ParseM3uUrls(body as String) as Object
+    out = []
+    seen = {}
+    seen.SetModeCaseSensitive()
+    lines = body.Split(Chr(10))
+    for each rawLine in lines
+        line = rawLine.Trim()
+        if Left(line, 7) = "http://" or Left(line, 8) = "https://"
+            if not seen.DoesExist(line)
+                seen[line] = true
+                out.Push(line)
+            end if
+        end if
+    end for
+    return out
+end function
+
 function ParseM3u(body as String, defaultCountry as String) as Object
     out = []
     seen = {}
+    seen.SetModeCaseSensitive()
     lines = body.Split(Chr(10))
     curName = ""
     curId = ""
@@ -287,6 +317,7 @@ end function
 function ParseRadioStations(body as String) as Object
     out = []
     seen = {}
+    seen.SetModeCaseSensitive()
     arr = ParseJson(body)
     if type(arr) <> "roArray" then return out
     for each s in arr

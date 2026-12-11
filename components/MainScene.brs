@@ -54,6 +54,7 @@ sub init()
 
     m.countryOverlay = m.top.findNode("countryOverlay")
     m.countryOverlayTitle = m.top.findNode("countryOverlayTitle")
+    m.countryLetterBadge = m.top.findNode("countryLetterBadge")
     m.countryLetterLabel = m.top.findNode("countryLetterLabel")
     m.countryPickerList = m.top.findNode("countryPickerList")
 
@@ -160,6 +161,8 @@ sub init()
     m.okDownInFs = false
     m.okHoldFired = false
     m.streamFailed = false
+    m.sleepEnded = false
+    m.watchDirtyMins = 0
 
     m.tvCategories = [
         { id: "news", name: "News" }
@@ -235,10 +238,10 @@ sub init()
         openGroup("tv_country", m.lastTvCountry, countryName(m.lastTvCountry, false))
     end if
 
-    ' Resume last channel if enabled
+    ' Resume last channel if enabled (aligning mode when startMode is "last", or matching active mode)
     if LoadSetting("resume", "on") = "on"
         lastCh = LoadLastChannel()
-        if lastCh <> invalid
+        if lastCh <> invalid and (startMode = "last" or (lastCh.isRadio = true) = m.radioMode)
             goFs = (LoadSetting("startFull", "off") = "on")
             playChannel([lastCh], 0, goFs)
         end if
@@ -362,6 +365,20 @@ sub ensureTvLangIndex()
     end if
 end sub
 
+sub stopTask(task as Object)
+    if task <> invalid
+        task.unobserveField("result")
+        task.control = "STOP"
+    end if
+end sub
+
+sub cancelListFetch()
+    m.fetchToken = m.fetchToken + 1
+    m.listToken = m.fetchToken
+    stopTask(m.listTask)
+    m.listTask = invalid
+end sub
+
 sub startFetch(reqType as String, param as String)
     m.fetchToken = m.fetchToken + 1
     task = CreateObject("roSGNode", "FetchTask")
@@ -370,12 +387,16 @@ sub startFetch(reqType as String, param as String)
     task.token = m.fetchToken
     task.observeField("result", "onFetchResult")
     if reqType = "tv_countries"
+        stopTask(m.tvCountriesTask)
         m.tvCountriesTask = task
     else if reqType = "radio_countries"
+        stopTask(m.radioCountriesTask)
         m.radioCountriesTask = task
     else if reqType = "tv_lang_index"
+        stopTask(m.tvLangTask)
         m.tvLangTask = task
     else
+        stopTask(m.listTask)
         m.listTask = task
         m.listToken = m.fetchToken
     end if
@@ -406,8 +427,13 @@ sub onFetchResult(event as Object)
     else if req = "tv_lang_index"
         if res.ok
             urlSet = {}
-            for each ch in res.items
-                urlSet[ch.url] = true
+            urlSet.SetModeCaseSensitive()
+            for each u in res.items
+                if type(u) = "roString" or type(u) = "String"
+                    urlSet[u] = true
+                else if type(u) = "roAssociativeArray" and u.url <> invalid
+                    urlSet[u.url] = true
+                end if
             end for
             m.tvLangUrls = urlSet
             ' Re-filter currently open TV country list if active
@@ -421,16 +447,17 @@ sub onFetchResult(event as Object)
     if res.token <> m.listToken then return
 
     if not res.ok
+        errMsg = Loc(res.error)
         if m.randomMode
             m.randomMode = false
-            showToast(res.error)
+            showToast(errMsg)
             return
         end if
         if m.activeGroupType = "search" and m.searchCountriesMatched.Count() > 0
             setListRows(m.searchCountriesMatched, [], false, "")
             return
         end if
-        setListRows([], [], false, res.error)
+        setListRows([], [], false, errMsg)
         return
     end if
 
@@ -601,10 +628,11 @@ sub buildCountryChips(items as Object)
             for each p in parts
                 gt = p.Trim()
                 if gt <> "" and LCase(gt) <> "undefined"
-                    if counts.DoesExist(gt)
-                        counts[gt] = counts[gt] + 1
+                    lk = LCase(gt)
+                    if counts.DoesExist(lk)
+                        counts[lk].count = counts[lk].count + 1
                     else
-                        counts[gt] = 1
+                        counts[lk] = { label: gt, count: 1 }
                     end if
                 end if
             end for
@@ -613,8 +641,9 @@ sub buildCountryChips(items as Object)
 
     cats = []
     for each k in counts
-        if not m.radioMode or counts[k] >= 2
-            cats.Push({ label: k, count: counts[k] })
+        entry = counts[k]
+        if not m.radioMode or entry.count >= 2
+            cats.Push(entry)
         end if
     end for
     if cats.Count() < 2 then return
@@ -918,6 +947,7 @@ sub onMenuSelected()
 end sub
 
 sub openGroup(gType as String, gId as String, title as String)
+    cancelListFetch()
     m.randomMode = false
     m.activeGroupType = gType
     m.activeGroupKey = gType + ":" + gId
@@ -1018,7 +1048,7 @@ sub setListRows(countries as Object, channels as Object, showAdd as Boolean, emp
     else
         m.listStatus.visible = false
         if countries.Count() > 0
-            cWord = iifStr(countries.Count() = 1, "1 country", countries.Count().ToStr() + " countries")
+            cWord = iifStr(countries.Count() = 1, "1 " + Loc("Country"), countries.Count().ToStr() + " " + Loc("Countries"))
             if channels.Count() > 0
                 m.listCount.text = cWord + " · " + channels.Count().ToStr()
             else
@@ -1034,10 +1064,28 @@ end sub
 
 sub refreshChannelListMarkers()
     if m.shownCountries.Count() = 0 and m.shownChannels.Count() = 0 and not m.showAddRow then return
+    root = m.channelList.content
+    offset = iifInt(m.showAddRow, 1, 0) + m.shownCountries.Count()
+    expected = offset + m.shownChannels.Count()
+    if root <> invalid and root.getChildCount() = expected
+        curKey = ChannelKey(m.current)
+        for i = 0 to m.shownChannels.Count() - 1
+            c = m.shownChannels[i]
+            flags = ""
+            if IsFavorite(m.favorites, c) then flags = "fav"
+            if curKey <> "" and ChannelKey(c) = curKey
+                if flags <> "" then flags = flags + "|play" else flags = "play"
+            end if
+            node = root.getChild(offset + i)
+            if node <> invalid and node.shortDescriptionLine2 <> flags
+                node.shortDescriptionLine2 = flags
+            end if
+        end for
+        return
+    end if
     idx = m.channelList.itemFocused
     setListRows(m.shownCountries, m.shownChannels, m.showAddRow, "")
-    total = m.shownCountries.Count() + m.shownChannels.Count() + iifInt(m.showAddRow, 1, 0)
-    if idx >= 0 and idx < total
+    if idx >= 0 and idx < expected
         m.channelList.jumpToItem = idx
     end if
 end sub
@@ -1130,6 +1178,7 @@ sub playChannel(list as Object, idx as Integer, goFullscreen as Boolean)
     m.playIndex = idx
     m.current = nextCh
     m.streamFailed = false
+    m.sleepEnded = false
 
     m.nowName.text = nextCh.name
     m.nowMeta.text = LocMeta(nextCh.meta)
@@ -1174,8 +1223,14 @@ end sub
 
 function guessVideoFormat(url as String) as String
     u = LCase(url)
-    if Instr(1, u, ".mpd") > 0 then return "dash"
-    if Instr(1, u, ".mp4") > 0 then return "mp4"
+    q = Instr(1, u, "?")
+    if q > 0 then u = Left(u, q - 1)
+    h = Instr(1, u, "#")
+    if h > 0 then u = Left(u, h - 1)
+    if Right(u, 4) = ".mpd" or Instr(1, u, ".mpd/") > 0 then return "dash"
+    if Right(u, 4) = ".mp4" then return "mp4"
+    if Right(u, 4) = ".mkv" then return "mkv"
+    if Instr(1, u, ".ism") > 0 then return "ism"
     return "hls"
 end function
 
@@ -1219,6 +1274,7 @@ sub handlePlayerState(st as String)
         end if
         m.recents = AddRecentList(m.recents, m.current)
         SaveLastChannel(m.current)
+        m.watchDirtyMins = 0
         RecordChannelPlay(m.stats, m.current)
         if m.current.isRadio = true then updateRadioStage()
     else if st = "error" or st = "finished"
@@ -1264,7 +1320,11 @@ sub onWatchTick()
     else
         m.stats.tvMins = m.stats.tvMins + 1
     end if
-    SaveStats(m.stats)
+    m.watchDirtyMins = m.watchDirtyMins + 1
+    if m.watchDirtyMins >= 5
+        m.watchDirtyMins = 0
+        SaveStats(m.stats)
+    end if
 end sub
 
 sub zapChannel(delta as Integer, continuing = false as Boolean)
@@ -1554,6 +1614,7 @@ sub onSearchDialogButton()
 end sub
 
 sub runSearch(q as String)
+    cancelListFetch()
     m.searchQuery = q
     m.activeGroupType = "search"
     m.activeGroupKey = "search:search"
@@ -1578,6 +1639,7 @@ sub runSearch(q as String)
     fq = FoldSearchText(q)
     matches = []
     seen = {}
+    seen.SetModeCaseSensitive()
     pools = [m.countryAllChannels, m.favorites, m.recents, m.customs]
     for each pool in pools
         for each c in pool
@@ -1626,8 +1688,9 @@ sub openAddCustomDialog()
     m.top.dialog = dlg
 end sub
 
-sub onAddDialogClosed()
-    if m.addStep = 0 then return
+sub onAddDialogClosed(event as Object)
+    if m.addStep = 0 or m.addDialog = invalid then return
+    if event <> invalid and event.getRoSGNode() <> invalid and not event.getRoSGNode().isSameNode(m.addDialog) then return
     m.addDialog = invalid
     m.addStep = 0
     focusChannelList()
@@ -1638,6 +1701,8 @@ sub onAddDialogButton()
     if dlg = invalid then return
     btn = dlg.buttonSelected
     val = dlg.text.Trim()
+    dlg.unobserveField("buttonSelected")
+    dlg.unobserveField("wasClosed")
     m.addDialog = invalid
     m.top.dialog = invalid
 
@@ -1681,7 +1746,7 @@ sub onAddDialogButton()
     m.customs.Unshift(entry)
     SaveChannelList("customs", m.customs)
     showToast(LocF("Saved {0}", [m.addPendingName]))
-    openGroup("customs", "customs", iifStr(m.radioMode, "My stations", "My channels"))
+    openGroup("customs", "customs", Loc(iifStr(m.radioMode, "My stations", "My channels")))
     focusChannelList()
 end sub
 
@@ -1691,9 +1756,11 @@ sub openCountryPicker(mode as String)
     m.countryPickerMode = mode
     m.countryPickerItems = []
     ' The A-Z letter jump only applies to the country lists.
+    isLangMode = (mode = "menuLang" or mode = "broadcastLang")
+    if m.countryLetterBadge <> invalid then m.countryLetterBadge.visible = not isLangMode
     hint = m.top.findNode("countryOverlaySub")
     if hint <> invalid
-        if mode = "menuLang" or mode = "broadcastLang"
+        if isLangMode
             hint.text = Loc("OK  select   ·   BACK  close")
         else
             hint.text = Loc("LEFT / RIGHT  jump by letter   ·   OK  select   ·   BACK  close")
@@ -1826,8 +1893,7 @@ sub onCountryPickerSelected()
     else if mode = "menuLang"
         SaveSetting("lang", it.id)
         ApplyMenuLanguage(it.id)
-        applyStaticTranslations()
-        buildMenu()
+        refreshLocalizedUi()
         openSettings()
     else if mode = "broadcastLang"
         SaveSetting("broadcastLang", it.id)
@@ -1977,6 +2043,7 @@ sub closeOptions()
 end sub
 
 sub onOptionSelected()
+    if m.current = invalid then return
     idx = m.optionsList.itemSelected
     if idx < 0 or idx >= m.optionActions.Count() then return
     act = m.optionActions[idx]
@@ -2159,8 +2226,7 @@ sub stepSetting(delta as Integer, fromOk = false as Boolean)
             nextLang = cycleValue(MenuLangCodes(), LoadSetting("lang", "auto"), delta)
             SaveSetting("lang", nextLang)
             ApplyMenuLanguage(nextLang)
-            applyStaticTranslations()
-            buildMenu()
+            refreshLocalizedUi()
         end if
     else if key = "startMode"
         SaveSetting("startMode", cycleValue(["last", "tv", "radio"], LoadSetting("startMode", "last"), delta))
@@ -2173,8 +2239,10 @@ sub stepSetting(delta as Integer, fromOk = false as Boolean)
         applyBrowseLayout()
     else if key = "hideGeo"
         SaveSetting("hideGeo", iifStr(LoadSetting("hideGeo", "off") = "on", "off", "on"))
+        reapplyCurrentListSettings()
     else if key = "hideFailed"
         SaveSetting("hideFailed", iifStr(LoadSetting("hideFailed", "off") = "on", "off", "on"))
+        reapplyCurrentListSettings()
     else if key = "broadcastLang"
         if fromOk
             m.settingsOverlay.visible = false
@@ -2191,6 +2259,7 @@ sub stepSetting(delta as Integer, fromOk = false as Boolean)
         end if
     else if key = "sortOrder"
         SaveSetting("sortOrder", cycleValue(["default", "played", "az"], LoadSetting("sortOrder", "default"), delta))
+        reapplyCurrentListSettings()
     else if key = "randomFrom"
         if fromOk
             m.settingsOverlay.visible = false
@@ -2198,7 +2267,8 @@ sub stepSetting(delta as Integer, fromOk = false as Boolean)
             return
         else
             cur = LoadSetting("randomFrom", "all")
-            SaveSetting("randomFrom", iifStr(cur = "all", "country", "all"))
+            if cur <> "all" and cur <> "country" then cur = "all"
+            SaveSetting("randomFrom", cycleValue(["all", "country"], cur, delta))
         end if
     else if key = "randomTvCategory"
         vals = ["any"]
@@ -2248,16 +2318,62 @@ sub stepSetting(delta as Integer, fromOk = false as Boolean)
         showToast(Loc("Recent cleared"))
     else if key = "clearStats"
         if not fromOk then return
-        m.stats = { tvMins: 0, radioMins: 0, countries: {}, top: [] }
+        cs = {}
+        cs.SetModeCaseSensitive()
+        m.stats = { tvMins: 0, radioMins: 0, countries: cs, top: [] }
+        m.watchDirtyMins = 0
         SaveStats(m.stats)
         showToast(Loc("Stats cleared"))
     else if key = "clearFailed"
         if not fromOk then return
         m.failedUrls = {}
+        m.failedUrls.SetModeCaseSensitive()
         SaveFailedUrls(m.failedUrls)
+        reapplyCurrentListSettings()
         showToast(Loc("Failed streams list cleared"))
     end if
     openSettings()
+end sub
+
+sub refreshLocalizedUi()
+    applyStaticTranslations()
+    buildMenu()
+    if m.activeGroupType = "tv_country"
+        updateCountryTitle(countryName(m.lastTvCountry, false))
+    else if m.activeGroupType = "radio_country"
+        updateCountryTitle(countryName(m.lastRadioCountry, true))
+    else if m.activeGroupType = "favorites"
+        m.listTitle.text = Loc("Favorites")
+    else if m.activeGroupType = "recent"
+        m.listTitle.text = Loc("Recent")
+    else if m.activeGroupType = "customs"
+        m.listTitle.text = Loc(iifStr(m.radioMode, "My stations", "My channels"))
+    else if m.activeGroupType = "radio_popular"
+        m.listTitle.text = Loc("Popular worldwide")
+    end if
+    if m.shownCountries.Count() > 0 or m.shownChannels.Count() > 0 or m.showAddRow
+        idx = m.channelList.itemFocused
+        setListRows(m.shownCountries, m.shownChannels, m.showAddRow, "")
+        total = m.shownCountries.Count() + m.shownChannels.Count() + iifInt(m.showAddRow, 1, 0)
+        if idx >= 0 and idx < total then m.channelList.jumpToItem = idx
+    end if
+    if m.current <> invalid
+        m.nowMeta.text = LocMeta(m.current.meta)
+        updateRadioStage()
+    end if
+    updateHints(iifStr(m.channelList.hasFocus(), "list", "menu"))
+end sub
+
+sub reapplyCurrentListSettings()
+    if (m.activeGroupType = "tv_country" or m.activeGroupType = "radio_country") and m.rawCountryItems.Count() > 0
+        reapplyCurrentCountryFilter()
+    else if m.activeGroupType = "favorites"
+        list = []
+        for each c in m.favorites
+            if (c.isRadio = true) = m.radioMode then list.Push(c)
+        end for
+        setListRows([], sortChannels(list), false, Loc("No favorites yet. Press * on any channel to add it."))
+    end if
 end sub
 
 function cycleValue(vals as Object, cur as String, delta as Integer) as String
@@ -2323,10 +2439,12 @@ sub cycleSleepTimer()
     m.sleepWarned = false
     if nextMin <= 0
         m.sleepEndEpoch = 0
+        m.sleepEnded = false
         m.sleepTimer.control = "stop"
         showToast(Loc("Sleep timer off"))
     else
         m.sleepEndEpoch = nowEpoch() + nextMin * 60
+        m.sleepEnded = false
         m.sleepTimer.control = "start"
         showToast(LocF("Sleep timer: {0} min", [nextMin]))
     end if
@@ -2338,9 +2456,14 @@ sub onSleepTick()
     remainingSec = m.sleepEndEpoch - nowEpoch()
     if remainingSec <= 0
         m.sleepEndEpoch = 0
+        m.sleepEnded = true
         m.sleepTimer.control = "stop"
         m.videoPlayer.control = "stop"
         m.audioPlayer.control = "stop"
+        if m.watchDirtyMins > 0
+            m.watchDirtyMins = 0
+            SaveStats(m.stats)
+        end if
         m.playerStatus.text = Loc("Sleep timer ended")
         m.playerStatus.visible = true
         showToast(Loc("Sleep timer ended"))
@@ -2398,7 +2521,8 @@ end sub
 '  Channel details ("US  ·  Animation, Kids  ·  720p  ·  Region-locked") come from the fetch task in English;
 '  translate the category names and labels in them for the menu language.
 function LocMeta(meta as Dynamic) as String
-    if meta = invalid or meta = "" or m.i18nMap = invalid then return meta
+    if meta = invalid or meta = "" then return ""
+    if m.i18nMap = invalid then return meta
     parts = meta.Split("  ·  ")
     out = []
     for each p in parts
@@ -2431,7 +2555,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             m.holdOkTimer.control = "stop"
             if m.okDownInFs and not m.okHoldFired
                 m.okDownInFs = false
-                if m.streamFailed and m.current <> invalid
+                if (m.streamFailed or m.sleepEnded) and m.current <> invalid
                     playChannel(m.playlist, m.playIndex, true)
                 else if m.infoBar.visible
                     m.infoBar.visible = false
@@ -2453,16 +2577,18 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         if key = "back"
             closeCountryPicker()
             return true
-        else if key = "left" or key = "rewind"
-            nxt = JumpByLetterIndex(m.countryPickerItems, m.countryPickerList.itemFocused, -1, m.countryPickerMinIdx)
-            m.countryPickerList.jumpToItem = nxt
-            updateCountryLetterBadge(nxt)
-            return true
-        else if key = "right" or key = "fastforward"
-            nxt = JumpByLetterIndex(m.countryPickerItems, m.countryPickerList.itemFocused, 1, m.countryPickerMinIdx)
-            m.countryPickerList.jumpToItem = nxt
-            updateCountryLetterBadge(nxt)
-            return true
+        else if m.countryPickerMode <> "menuLang" and m.countryPickerMode <> "broadcastLang"
+            if key = "left" or key = "rewind"
+                nxt = JumpByLetterIndex(m.countryPickerItems, m.countryPickerList.itemFocused, -1, m.countryPickerMinIdx)
+                m.countryPickerList.jumpToItem = nxt
+                updateCountryLetterBadge(nxt)
+                return true
+            else if key = "right" or key = "fastforward"
+                nxt = JumpByLetterIndex(m.countryPickerItems, m.countryPickerList.itemFocused, 1, m.countryPickerMinIdx)
+                m.countryPickerList.jumpToItem = nxt
+                updateCountryLetterBadge(nxt)
+                return true
+            end if
         end if
         return false
     end if
@@ -2705,7 +2831,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                     m.customs = newList
                     SaveChannelList("customs", m.customs)
                     showToast(LocF("Removed {0}", [target.name]))
-                    openGroup("customs", "customs", iifStr(m.radioMode, "My stations", "My channels"))
+                    openGroup("customs", "customs", Loc(iifStr(m.radioMode, "My stations", "My channels")))
                 else
                     res = ToggleFavoriteList(m.favorites, target)
                     m.favorites = res.list

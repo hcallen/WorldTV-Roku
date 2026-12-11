@@ -14,10 +14,25 @@ function LoadSetting(key as String, defVal as String) as String
     return defVal
 end function
 
-sub SaveSetting(key as String, val as String)
+function SafeRegWrite(regKey as String, val as String) as Boolean
     reg = WtvReg()
-    reg.Write("set_" + key, val)
-    reg.Flush()
+    if reg.Write(regKey, val) and reg.Flush() then return true
+    ' Registry quota (~16 KB total on Roku) reached: shed expendable caches and retry once.
+    if regKey <> "failed_urls" and reg.Exists("failed_urls")
+        reg.Delete("failed_urls")
+        reg.Flush()
+        if reg.Write(regKey, val) and reg.Flush() then return true
+    end if
+    if regKey <> "recents" and reg.Exists("recents")
+        reg.Delete("recents")
+        reg.Flush()
+        if reg.Write(regKey, val) and reg.Flush() then return true
+    end if
+    return false
+end function
+
+sub SaveSetting(key as String, val as String)
+    SafeRegWrite("set_" + key, val)
 end sub
 
 function LoadChannelList(regKey as String) as Object
@@ -31,9 +46,9 @@ function LoadChannelList(regKey as String) as Object
 end function
 
 sub SaveChannelList(regKey as String, list as Object)
-    maxKeep = 45
-    if regKey = "recents" then maxKeep = 18
-    if regKey = "customs" then maxKeep = 30
+    maxKeep = 28
+    if regKey = "recents" then maxKeep = 12
+    if regKey = "customs" then maxKeep = 20
     slim = []
     for each c in list
         if slim.Count() >= maxKeep then exit for
@@ -42,22 +57,26 @@ sub SaveChannelList(regKey as String, list as Object)
             if c.codec <> invalid then codecVal = c.codec
             grpVal = ""
             if c.group <> invalid then grpVal = c.group
+            metaVal = ""
+            if c.meta <> invalid then metaVal = c.meta
+            logoVal = ""
+            if c.logo <> invalid then logoVal = c.logo
+            countryVal = ""
+            if c.country <> invalid then countryVal = c.country
             slim.Push({
                 id: c.id
                 name: c.name
                 url: c.url
-                logo: c.logo
-                meta: c.meta
-                country: c.country
+                logo: logoVal
+                meta: metaVal
+                country: countryVal
                 group: grpVal
                 codec: codecVal
                 isRadio: c.isRadio = true
             })
         end if
     end for
-    reg = WtvReg()
-    reg.Write(regKey, FormatJson(slim))
-    reg.Flush()
+    SafeRegWrite(regKey, FormatJson(slim))
 end sub
 
 function LoadLastChannel() as Object
@@ -84,18 +103,17 @@ sub SaveLastChannel(c as Object)
         codec: codecVal
         isRadio: c.isRadio = true
     }
-    reg = WtvReg()
-    reg.Write("last_ch", FormatJson(slim))
-    reg.Flush()
+    SafeRegWrite("last_ch", FormatJson(slim))
 end sub
 
 function LoadFailedUrls() as Object
-    reg = WtvReg()
-    if not reg.Exists("failed_urls") then return {}
-    raw = reg.Read("failed_urls")
-    if raw = invalid or raw = "" then return {}
-    parsed = ParseJson(raw)
     out = {}
+    out.SetModeCaseSensitive()
+    reg = WtvReg()
+    if not reg.Exists("failed_urls") then return out
+    raw = reg.Read("failed_urls")
+    if raw = invalid or raw = "" then return out
+    parsed = ParseJson(raw)
     if type(parsed) = "roArray"
         for each u in parsed
             if type(u) = "roString" or type(u) = "String" then out[u] = true
@@ -108,15 +126,15 @@ sub SaveFailedUrls(map as Object)
     arr = []
     for each u in map
         arr.Push(u)
-        if arr.Count() >= 40 then exit for
+        if arr.Count() >= 25 then exit for
     end for
-    reg = WtvReg()
-    reg.Write("failed_urls", FormatJson(arr))
-    reg.Flush()
+    SafeRegWrite("failed_urls", FormatJson(arr))
 end sub
 
 function LoadStats() as Object
-    def = { tvMins: 0, radioMins: 0, countries: {}, top: [] }
+    defCountries = {}
+    defCountries.SetModeCaseSensitive()
+    def = { tvMins: 0, radioMins: 0, countries: defCountries, top: [] }
     reg = WtvReg()
     if not reg.Exists("stats_v1") then return def
     raw = reg.Read("stats_v1")
@@ -125,24 +143,31 @@ function LoadStats() as Object
     if type(parsed) <> "roAssociativeArray" then return def
     if parsed.tvMins = invalid then parsed.tvMins = 0
     if parsed.radioMins = invalid then parsed.radioMins = 0
-    if type(parsed.countries) <> "roAssociativeArray" then parsed.countries = {}
+    if type(parsed.countries) <> "roAssociativeArray"
+        parsed.countries = defCountries
+    else
+        cs = {}
+        cs.SetModeCaseSensitive()
+        for each k in parsed.countries
+            cs[UCase(k)] = true
+        end for
+        parsed.countries = cs
+    end if
     if type(parsed.top) <> "roArray" then parsed.top = []
     return parsed
 end function
 
 sub SaveStats(stats as Object)
-    ' Trim top list to 12 most-played entries to keep registry compact
-    if type(stats.top) = "roArray" and stats.top.Count() > 12
+    ' Trim top list to 10 most-played entries to keep registry compact
+    if type(stats.top) = "roArray" and stats.top.Count() > 10
         stats.top.SortBy("plays", "r")
         trimmed = []
-        for i = 0 to 11
+        for i = 0 to 9
             trimmed.Push(stats.top[i])
         end for
         stats.top = trimmed
     end if
-    reg = WtvReg()
-    reg.Write("stats_v1", FormatJson(stats))
-    reg.Flush()
+    SafeRegWrite("stats_v1", FormatJson(stats))
 end sub
 
 sub RecordChannelPlay(stats as Object, c as Object)
@@ -188,7 +213,8 @@ function ChannelKey(c as Object) as String
     prefix = "tv:"
     if c.isRadio = true then prefix = "radio:"
     if c.id <> invalid and c.id <> "" then return prefix + c.id
-    return prefix + c.url
+    if c.url <> invalid and c.url <> "" then return prefix + c.url
+    return ""
 end function
 
 function IsFavorite(favs as Object, c as Object) as Boolean
@@ -220,7 +246,7 @@ function AddRecentList(recents as Object, c as Object) as Object
     k = ChannelKey(c)
     out = [c]
     for each r in recents
-        if ChannelKey(r) <> k and out.Count() < 18
+        if ChannelKey(r) <> k and out.Count() < 12
             out.Push(r)
         end if
     end for

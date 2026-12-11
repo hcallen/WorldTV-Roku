@@ -3,6 +3,7 @@ sub init()
     m.titleLabel = m.top.findNode("titleLabel")
     m.descLabel = m.top.findNode("descLabel")
     m.valLabel = m.top.findNode("valLabel")
+    m.lastStyleState = -1
 end sub
 
 sub onContent()
@@ -38,6 +39,7 @@ sub onContent()
         m.valLabel.text = c.shortDescriptionLine1
         m.valLabel.visible = true
     end if
+    m.lastStyleState = -1
     updateStyle()
 end sub
 
@@ -48,7 +50,12 @@ end sub
 sub updateStyle()
     c = m.top.itemContent
     if c = invalid or c.description = "__header__" then return
-    if m.top.itemHasFocus and m.top.focusPercent >= 0.5
+    state = 0
+    if m.top.itemHasFocus and m.top.focusPercent >= 0.5 then state = 1
+    if state = m.lastStyleState then return
+    m.lastStyleState = state
+
+    if state = 1
         m.bg.uri = "pkg:/images/ui/card_focus.9.png"
         m.titleLabel.color = "0xFFFFFFFF"
         m.descLabel.color = "0xBFDBFEFF"

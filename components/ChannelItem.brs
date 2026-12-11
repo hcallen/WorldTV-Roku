@@ -10,6 +10,8 @@ sub init()
     m.metaLabel = m.top.findNode("metaLabel")
     m.favIcon = m.top.findNode("favIcon")
     m.chevronIcon = m.top.findNode("chevronIcon")
+    m.lastStyleState = -1
+    m.watched = invalid
 
     m.logoImg.observeField("loadStatus", "onLogoStatus")
 end sub
@@ -18,13 +20,15 @@ sub onContent()
     c = m.top.itemContent
     if c = invalid then return
 
-    flags = ""
-    if c.shortDescriptionLine2 <> invalid then flags = c.shortDescriptionLine2
-    m.isCountry = (Instr(1, flags, "country") > 0)
-    m.isAdd = (Instr(1, flags, "add") > 0)
-    m.isFav = (Instr(1, flags, "fav") > 0)
-    m.isPlaying = (Instr(1, flags, "play") > 0)
+    if m.watched = invalid or not m.watched.isSameNode(c)
+        if m.watched <> invalid
+            m.watched.unobserveFieldScoped("shortDescriptionLine2")
+        end if
+        c.observeFieldScoped("shortDescriptionLine2", "onFlagsChanged")
+        m.watched = c
+    end if
 
+    applyFlags(c)
     m.nameLabel.text = c.title
     m.metaLabel.text = c.description
 
@@ -53,25 +57,25 @@ sub onContent()
         m.numLabel.visible = true
         m.numLabel.text = c.shortDescriptionLine1
         m.logoTile.visible = true
-        m.favIcon.visible = m.isFav
-
-        if m.isPlaying
-            m.playMark.visible = true
-            m.nameLabel.translation = [224, 15]
-            m.nameLabel.width = 552
-        else
-            m.playMark.visible = false
-            m.nameLabel.translation = [200, 15]
-            m.nameLabel.width = 576
-        end if
         m.metaLabel.translation = [200, 51]
         m.metaLabel.width = 576
+        applyChannelMarkers()
 
         m.logoFallback.text = makeMonogram(c.title)
         if c.HDPosterUrl <> invalid and c.HDPosterUrl <> ""
-            m.logoImg.uri = c.HDPosterUrl
-            m.logoImg.visible = true
-            m.logoFallback.visible = false
+            if m.logoImg.uri = c.HDPosterUrl
+                if m.logoImg.loadStatus = "ready"
+                    m.logoImg.visible = true
+                    m.logoFallback.visible = false
+                else
+                    m.logoImg.visible = false
+                    m.logoFallback.visible = true
+                end if
+            else
+                m.logoImg.visible = false
+                m.logoFallback.visible = true
+                m.logoImg.uri = c.HDPosterUrl
+            end if
         else
             m.logoImg.uri = ""
             m.logoImg.visible = false
@@ -79,6 +83,39 @@ sub onContent()
         end if
     end if
 
+    m.lastStyleState = -1
+    updateStyle()
+end sub
+
+sub applyFlags(c as Object)
+    flags = ""
+    if c.shortDescriptionLine2 <> invalid then flags = c.shortDescriptionLine2
+    m.isCountry = (Instr(1, flags, "country") > 0)
+    m.isAdd = (Instr(1, flags, "add") > 0)
+    m.isFav = (Instr(1, flags, "fav") > 0)
+    m.isPlaying = (Instr(1, flags, "play") > 0)
+end sub
+
+sub applyChannelMarkers()
+    if m.isCountry = true or m.isAdd = true then return
+    m.favIcon.visible = m.isFav
+    if m.isPlaying
+        m.playMark.visible = true
+        m.nameLabel.translation = [224, 15]
+        m.nameLabel.width = 552
+    else
+        m.playMark.visible = false
+        m.nameLabel.translation = [200, 15]
+        m.nameLabel.width = 576
+    end if
+end sub
+
+sub onFlagsChanged()
+    c = m.top.itemContent
+    if c = invalid then return
+    applyFlags(c)
+    applyChannelMarkers()
+    m.lastStyleState = -1
     updateStyle()
 end sub
 
@@ -110,14 +147,23 @@ sub onFocus()
 end sub
 
 sub updateStyle()
+    state = 0
     if m.top.itemHasFocus and m.top.focusPercent >= 0.5
+        state = 2
+    else if m.isPlaying = true or m.isCountry = true
+        state = 1
+    end if
+    if state = m.lastStyleState then return
+    m.lastStyleState = state
+
+    if state = 2
         m.bg.uri = "pkg:/images/ui/card_focus.9.png"
         m.bg.visible = true
         m.nameLabel.color = "0xFFFFFFFF"
         m.metaLabel.color = "0xBFDBFEFF"
         m.numLabel.color = "0x93C5FDFF"
         m.playMark.color = "0x93C5FDFF"
-    else if m.isPlaying = true or m.isCountry = true
+    else if state = 1
         m.bg.uri = "pkg:/images/ui/card_active.9.png"
         m.bg.visible = true
         m.nameLabel.color = "0xFFFFFFFF"

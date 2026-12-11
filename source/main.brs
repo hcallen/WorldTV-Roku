@@ -1,9 +1,10 @@
-sub Main()
+sub Main(args as Dynamic)
     screen = CreateObject("roSGScreen")
     m.port = CreateObject("roMessagePort")
     screen.setMessagePort(m.port)
-    screen.CreateScene("MainScene")
+    scene = screen.CreateScene("MainScene")
     screen.show()
+    scene.signalBeacon("AppLaunchComplete")
 
     while true
         msg = wait(0, m.port)

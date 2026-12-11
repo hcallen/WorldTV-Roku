@@ -4,6 +4,7 @@ sub init()
     m.codeLabel = m.top.findNode("codeLabel")
     m.titleLabel = m.top.findNode("titleLabel")
     m.metaLabel = m.top.findNode("metaLabel")
+    m.lastStyleState = -1
 end sub
 
 sub onContent()
@@ -22,6 +23,7 @@ sub onContent()
         m.codeLabel.visible = true
         m.titleLabel.translation = [104, 21]
     end if
+    m.lastStyleState = -1
     updateStyle()
 end sub
 
@@ -30,12 +32,21 @@ sub onFocus()
 end sub
 
 sub updateStyle()
+    state = 0
     if m.top.itemHasFocus and m.top.focusPercent >= 0.5
+        state = 2
+    else if m.isSelected = true
+        state = 1
+    end if
+    if state = m.lastStyleState then return
+    m.lastStyleState = state
+
+    if state = 2
         m.bg.uri = "pkg:/images/ui/card_focus.9.png"
         m.titleLabel.color = "0xFFFFFFFF"
         m.metaLabel.color = "0xBFDBFEFF"
         m.codeLabel.color = "0xFFFFFFFF"
-    else if m.isSelected = true
+    else if state = 1
         m.bg.uri = "pkg:/images/ui/card_active.9.png"
         m.titleLabel.color = "0xFFFFFFFF"
         m.metaLabel.color = "0x93C5FDFF"

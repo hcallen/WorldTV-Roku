@@ -3,6 +3,7 @@ sub init()
     m.icon = m.top.findNode("icon")
     m.titleLabel = m.top.findNode("titleLabel")
     m.countLabel = m.top.findNode("countLabel")
+    m.lastStyleState = -1
 end sub
 
 sub onContent()
@@ -45,6 +46,7 @@ sub onContent()
             m.countLabel.text = ""
         end if
     end if
+    m.lastStyleState = -1
     updateStyle()
 end sub
 
@@ -59,12 +61,21 @@ sub updateStyle()
         m.bg.visible = false
         return
     end if
+    state = 0
     if m.top.itemHasFocus and m.top.focusPercent >= 0.5
+        state = 2
+    else if c.shortDescriptionLine2 = "active"
+        state = 1
+    end if
+    if state = m.lastStyleState then return
+    m.lastStyleState = state
+
+    if state = 2
         m.bg.uri = "pkg:/images/ui/menu_focus.9.png"
         m.bg.visible = true
         m.titleLabel.color = "0xFFFFFFFF"
         m.countLabel.color = "0xBFDBFEFF"
-    else if c.shortDescriptionLine2 = "active"
+    else if state = 1
         m.bg.uri = "pkg:/images/ui/menu_active.9.png"
         m.bg.visible = true
         m.titleLabel.color = "0xE6EDF3FF"

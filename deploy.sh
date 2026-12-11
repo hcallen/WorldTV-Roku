@@ -20,7 +20,9 @@ curl -s -d "" "http://$ROKU_IP:8060/keypress/Home" >/dev/null 2>&1 || true
 sleep 0.5
 
 echo "Deploying to http://$ROKU_IP..."
-RESP=$(curl -fsS --digest -u "rokudev:$ROKU_PASS" \
+PASS_ESC="${ROKU_PASS//\\/\\\\}"
+PASS_ESC="${PASS_ESC//\"/\\\"}"
+RESP=$(printf 'user = "rokudev:%s"\n' "$PASS_ESC" | curl -fsS --digest -K - \
     -F "mysubmit=Install" \
     -F "archive=@$PKG" \
     "http://$ROKU_IP/plugin_install")
