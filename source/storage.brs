@@ -16,24 +16,26 @@ end function
 
 function SafeRegWrite(regKey as String, val as String) as Boolean
     reg = WtvReg()
-    if reg.Write(regKey, val) and reg.Flush() then return true
-    ' Registry quota (~16 KB total on Roku) reached: shed expendable caches and retry once.
-    if regKey <> "failed_urls" and reg.Exists("failed_urls")
-        reg.Delete("failed_urls")
-        reg.Flush()
-        if reg.Write(regKey, val) and reg.Flush() then return true
+    existed = reg.Exists(regKey)
+    if existed
+        previous = reg.Read(regKey)
+        if previous = val then return true
     end if
-    if regKey <> "recents" and reg.Exists("recents")
-        reg.Delete("recents")
-        reg.Flush()
-        if reg.Write(regKey, val) and reg.Flush() then return true
+    if not reg.Write(regKey, val) then return false
+    if reg.Flush() then return true
+    ' A failed flush may leave the changed value in the pending registry.
+    if existed
+        reg.Write(regKey, previous)
+    else
+        reg.Delete(regKey)
     end if
+    reg.Flush()
     return false
 end function
 
-sub SaveSetting(key as String, val as String)
-    SafeRegWrite("set_" + key, val)
-end sub
+function SaveSetting(key as String, val as String) as Boolean
+    return SafeRegWrite("set_" + key, val)
+end function
 
 function LoadChannelList(regKey as String) as Object
     reg = WtvReg()
@@ -41,43 +43,43 @@ function LoadChannelList(regKey as String) as Object
     raw = reg.Read(regKey)
     if raw = invalid or raw = "" then return []
     parsed = ParseJson(raw)
-    if type(parsed) = "roArray" then return parsed
+    if type(parsed) = "roArray"
+        for each c in parsed
+            ExpandChannel(c)
+        end for
+        return parsed
+    end if
     return []
 end function
 
-sub SaveChannelList(regKey as String, list as Object)
-    maxKeep = 28
-    if regKey = "recents" then maxKeep = 12
-    if regKey = "customs" then maxKeep = 20
+sub ExpandChannel(c as Object)
+    if c.id = invalid then c.id = c.url
+    for each field in ["logo", "meta", "country", "group", "codec"]
+        if c[field] = invalid then c[field] = ""
+    end for
+end sub
+
+function CompactChannel(c as Object) as Object
+    item = { name: c.name, url: c.url, isRadio: c.isRadio = true }
+    if c.id <> invalid and c.id <> c.url then item.id = c.id
+    for each field in ["logo", "meta", "country", "group", "codec"]
+        if c[field] <> invalid and c[field] <> "" then item[field] = c[field]
+    end for
+    return item
+end function
+
+function StoredList(list as Object) as String
     slim = []
     for each c in list
-        if slim.Count() >= maxKeep then exit for
-        if type(c) = "roAssociativeArray" and c.url <> invalid and c.url <> ""
-            codecVal = ""
-            if c.codec <> invalid then codecVal = c.codec
-            grpVal = ""
-            if c.group <> invalid then grpVal = c.group
-            metaVal = ""
-            if c.meta <> invalid then metaVal = c.meta
-            logoVal = ""
-            if c.logo <> invalid then logoVal = c.logo
-            countryVal = ""
-            if c.country <> invalid then countryVal = c.country
-            slim.Push({
-                id: c.id
-                name: c.name
-                url: c.url
-                logo: logoVal
-                meta: metaVal
-                country: countryVal
-                group: grpVal
-                codec: codecVal
-                isRadio: c.isRadio = true
-            })
-        end if
+        slim.Push(CompactChannel(c))
     end for
-    SafeRegWrite(regKey, FormatJson(slim))
-end sub
+    return FormatJson(slim)
+end function
+
+function SaveChannelList(regKey as String, list as Object) as Boolean
+    ' Never discard a favorite or custom link to fit the registry.
+    return SafeRegWrite(regKey, StoredList(list))
+end function
 
 function LoadLastChannel() as Object
     reg = WtvReg()
@@ -85,26 +87,22 @@ function LoadLastChannel() as Object
     raw = reg.Read("last_ch")
     if raw = invalid or raw = "" then return invalid
     parsed = ParseJson(raw)
-    if type(parsed) = "roAssociativeArray" and parsed.url <> invalid and parsed.url <> "" then return parsed
+    if type(parsed) = "roAssociativeArray" and parsed.url <> invalid and parsed.url <> ""
+        ExpandChannel(parsed)
+        return parsed
+    end if
     return invalid
 end function
 
-sub SaveLastChannel(c as Object)
-    if c = invalid or c.url = invalid or c.url = "" then return
-    codecVal = ""
-    if c.codec <> invalid then codecVal = c.codec
-    slim = {
-        id: c.id
-        name: c.name
-        url: c.url
-        logo: c.logo
-        meta: c.meta
-        country: c.country
-        codec: codecVal
-        isRadio: c.isRadio = true
-    }
-    SafeRegWrite("last_ch", FormatJson(slim))
-end sub
+function SavePlayback(c as Object, recents as Object, stats as Object) as Boolean
+    ' One flush for a successful tune. A full registry must not evict user lists.
+    reg = WtvReg()
+    saved = reg.Write("stats_v1", FormatJson(stats))
+    if not reg.Write("last_ch", FormatJson(CompactChannel(c))) then saved = false
+    if not reg.Write("recents", StoredList(recents)) then saved = false
+    if not reg.Flush() then return false
+    return saved
+end function
 
 function LoadFailedUrls() as Object
     out = {}
@@ -122,14 +120,14 @@ function LoadFailedUrls() as Object
     return out
 end function
 
-sub SaveFailedUrls(map as Object)
+function SaveFailedUrls(map as Object) as Boolean
     arr = []
     for each u in map
         arr.Push(u)
         if arr.Count() >= 25 then exit for
     end for
-    SafeRegWrite("failed_urls", FormatJson(arr))
-end sub
+    return SafeRegWrite("failed_urls", FormatJson(arr))
+end function
 
 function LoadStats() as Object
     defCountries = {}
@@ -157,18 +155,9 @@ function LoadStats() as Object
     return parsed
 end function
 
-sub SaveStats(stats as Object)
-    ' Trim top list to 10 most-played entries to keep registry compact
-    if type(stats.top) = "roArray" and stats.top.Count() > 10
-        stats.top.SortBy("plays", "r")
-        trimmed = []
-        for i = 0 to 9
-            trimmed.Push(stats.top[i])
-        end for
-        stats.top = trimmed
-    end if
-    SafeRegWrite("stats_v1", FormatJson(stats))
-end sub
+function SaveStats(stats as Object) as Boolean
+    return SafeRegWrite("stats_v1", FormatJson(stats))
+end function
 
 sub RecordChannelPlay(stats as Object, c as Object)
     if stats = invalid or c = invalid or c.url = invalid or c.url = "" then return
@@ -205,7 +194,7 @@ sub RecordChannelPlay(stats as Object, c as Object)
         })
     end if
     stats.top.SortBy("plays", "r")
-    SaveStats(stats)
+    if stats.top.Count() > 10 then stats.top.Pop()
 end sub
 
 function ChannelKey(c as Object) as String
@@ -217,13 +206,13 @@ function ChannelKey(c as Object) as String
     return ""
 end function
 
-function IsFavorite(favs as Object, c as Object) as Boolean
-    if c = invalid then return false
-    k = ChannelKey(c)
-    for each f in favs
-        if ChannelKey(f) = k then return true
+function FavoriteIndex(favs as Object) as Object
+    keys = {}
+    keys.SetModeCaseSensitive()
+    for each c in favs
+        keys[ChannelKey(c)] = true
     end for
-    return false
+    return keys
 end function
 
 function ToggleFavoriteList(favs as Object, c as Object) as Object
@@ -238,7 +227,7 @@ function ToggleFavoriteList(favs as Object, c as Object) as Object
         end if
     end for
     if not removed then out.Unshift(c)
-    SaveChannelList("favorites", out)
+    if not SaveChannelList("favorites", out) then return invalid
     return { list: out, added: not removed }
 end function
 
@@ -250,6 +239,5 @@ function AddRecentList(recents as Object, c as Object) as Object
             out.Push(r)
         end if
     end for
-    SaveChannelList("recents", out)
     return out
 end function

@@ -349,7 +349,9 @@ function ParseRadioStations(body as String) as Object
             metaParts.Push(country)
         end if
         genreTag = ""
+        tags = ""
         if s.tags <> invalid and s.tags <> ""
+            tags = LCase(s.tags)
             tArr = s.tags.Split(",")
             tOut = []
             for each t in tArr
@@ -383,6 +385,7 @@ function ParseRadioStations(body as String) as Object
             logo: logo
             meta: metaParts.Join("  ·  ")
             country: country
+            tags: tags
             group: genreTag
             codec: codecName
             lang: langStr

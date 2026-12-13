@@ -2,6 +2,8 @@
 function GetI18nMap(lang as String) as Object
     if lang = "es"
         return {
+            "Could not save. Check available storage.": "No se pudo guardar. Comprueba el espacio disponible."
+            "Couldn't load channels for this language": "No se pudieron cargar los canales de este idioma."
             "A-Z": "A-Z"
             "Add a channel": "Añadir un canal"
             "Add a station": "Añadir una emisora"
@@ -222,6 +224,8 @@ function GetI18nMap(lang as String) as Object
         }
     else if lang = "fr"
         return {
+            "Could not save. Check available storage.": "Enregistrement impossible. Vérifiez l’espace libre."
+            "Couldn't load channels for this language": "Impossible de charger les chaînes dans cette langue."
             "A-Z": "A-Z"
             "Add a channel": "Ajouter une chaîne"
             "Add a station": "Ajouter une station"
@@ -442,6 +446,8 @@ function GetI18nMap(lang as String) as Object
         }
     else if lang = "de"
         return {
+            "Could not save. Check available storage.": "Speichern fehlgeschlagen. Speicherplatz prüfen."
+            "Couldn't load channels for this language": "Sender für diese Sprache konnten nicht geladen werden."
             "A-Z": "A-Z"
             "Add a channel": "Sender hinzufügen"
             "Add a station": "Radiosender hinzufügen"
@@ -662,6 +668,8 @@ function GetI18nMap(lang as String) as Object
         }
     else if lang = "pt"
         return {
+            "Could not save. Check available storage.": "Não foi possível salvar. Verifique o espaço livre."
+            "Couldn't load channels for this language": "Não foi possível carregar canais neste idioma."
             "A-Z": "A-Z"
             "Add a channel": "Adicionar um canal"
             "Add a station": "Adicionar uma estação"
@@ -882,6 +890,8 @@ function GetI18nMap(lang as String) as Object
         }
     else if lang = "it"
         return {
+            "Could not save. Check available storage.": "Salvataggio non riuscito. Controlla lo spazio libero."
+            "Couldn't load channels for this language": "Impossibile caricare i canali in questa lingua."
             "A-Z": "A-Z"
             "Add a channel": "Aggiungi un canale"
             "Add a station": "Aggiungi una stazione"
@@ -1102,6 +1112,8 @@ function GetI18nMap(lang as String) as Object
         }
     else if lang = "id"
         return {
+            "Could not save. Check available storage.": "Gagal menyimpan. Periksa ruang penyimpanan."
+            "Couldn't load channels for this language": "Gagal memuat saluran dalam bahasa ini."
             "A-Z": "A-Z"
             "Add a channel": "Tambah saluran"
             "Add a station": "Tambah stasiun"

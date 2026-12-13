@@ -28,9 +28,9 @@ sub ApplyMenuLanguage(code as String)
     lang = code
     if lang = "" or lang = "auto"
         di = CreateObject("roDeviceInfo")
-        loc = LCase(di.GetCurrentLocale())
-        if Len(loc) >= 2
-            lang = Left(loc, 2)
+        deviceLocale = LCase(di.GetCurrentLocale())
+        if Len(deviceLocale) >= 2
+            lang = Left(deviceLocale, 2)
         else
             lang = "en"
         end if
