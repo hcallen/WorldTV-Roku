@@ -65,8 +65,15 @@ function CompactChannel(c as Object) as Object
     for each field in ["logo", "meta", "country", "group", "codec"]
         if c[field] <> invalid and c[field] <> "" then item[field] = c[field]
     end for
+    CopyHeaders(c, item)
     return item
 end function
+
+' The browser and website a stream asks for, when it does.
+sub CopyHeaders(src as Object, dst as Object)
+    if src.userAgent <> invalid and src.userAgent <> "" then dst.userAgent = src.userAgent
+    if src.referrer <> invalid and src.referrer <> "" then dst.referrer = src.referrer
+end sub
 
 function StoredList(list as Object) as String
     slim = []
@@ -132,7 +139,7 @@ end function
 function LoadStats() as Object
     defCountries = {}
     defCountries.SetModeCaseSensitive()
-    def = { tvMins: 0, radioMins: 0, countries: defCountries, top: [] }
+    def = { tvMins: 0, radioMins: 0, countries: defCountries, top: [], more: [] }
     reg = WtvReg()
     if not reg.Exists("stats_v1") then return def
     raw = reg.Read("stats_v1")
@@ -152,6 +159,7 @@ function LoadStats() as Object
         parsed.countries = cs
     end if
     if type(parsed.top) <> "roArray" then parsed.top = []
+    if type(parsed.more) <> "roArray" then parsed.more = []
     return parsed
 end function
 
@@ -173,6 +181,9 @@ sub RecordChannelPlay(stats as Object, c as Object)
             t.url = c.url
             t.meta = c.meta
             t.logo = c.logo
+            t.Delete("userAgent")
+            t.Delete("referrer")
+            CopyHeaders(c, t)
             found = true
             exit for
         end if
@@ -180,7 +191,17 @@ sub RecordChannelPlay(stats as Object, c as Object)
     if not found
         codecVal = ""
         if c.codec <> invalid then codecVal = c.codec
-        stats.top.Push({
+        ' Plays from before it made the list.
+        if stats.more = invalid then stats.more = []
+        plays = 1
+        for i = 0 to stats.more.Count() - 1
+            if stats.more[i].key = k
+                plays = stats.more[i].plays + 1
+                stats.more.Delete(i)
+                exit for
+            end if
+        end for
+        entry = {
             key: k
             id: c.id
             name: c.name
@@ -190,11 +211,24 @@ sub RecordChannelPlay(stats as Object, c as Object)
             country: c.country
             codec: codecVal
             isRadio: c.isRadio = true
-            plays: 1
-        })
+            plays: plays
+        }
+        CopyHeaders(c, entry)
+        stats.top.Push(entry)
     end if
     stats.top.SortBy("plays", "r")
-    if stats.top.Count() > 10 then stats.top.Pop()
+    if stats.top.Count() > 10
+        ' Keep counting what isn't in the top 10, with only its key to save space.
+        out = stats.top.Pop()
+        stats.more.Push({ key: out.key, plays: out.plays })
+        if stats.more.Count() > 30
+            least = 0
+            for i = 1 to stats.more.Count() - 2
+                if stats.more[i].plays < stats.more[least].plays then least = i
+            end for
+            stats.more.Delete(least)
+        end if
+    end if
 end sub
 
 function ChannelKey(c as Object) as String

@@ -9,6 +9,12 @@ end sub
 sub onContent()
     c = m.top.itemContent
     if c = invalid then return
+    ' The open section changes in place; watch this row's mark so it redraws.
+    if m.watched = invalid or not m.watched.isSameNode(c)
+        if m.watched <> invalid then m.watched.unobserveFieldScoped("shortDescriptionLine2")
+        c.observeFieldScoped("shortDescriptionLine2", "onActive")
+        m.watched = c
+    end if
     isHeader = (c.description = "header")
     m.titleLabel.text = c.title
 
@@ -47,6 +53,10 @@ sub onContent()
         end if
     end if
     m.lastStyleState = -1
+    updateStyle()
+end sub
+
+sub onActive()
     updateStyle()
 end sub
 

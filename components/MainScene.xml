@@ -59,7 +59,7 @@
                 <Label id="listCount" translation="[634, 42]" width="200" height="32"
                        horizAlign="right" text="" color="0x7D8B9FFF" font="font:SmallSystemFont" />
 
-                <!-- Horizontal category / genre filter chips (shown for country lists) -->
+                <!-- Filters of Search and browse -->
                 <Group id="chipBar" translation="[0, 88]" clippingRect="[0, 0, 840, 52]" visible="false">
                     <Group id="chipRow" />
                 </Group>
@@ -163,7 +163,7 @@
                         drawFocusFeedback="false" />
         </Group>
 
-        <!-- Fast Countries A-Z Picker overlay (Browse Countries + Random Picks From) -->
+        <!-- Lists to choose from: countries (A-Z), categories, languages and settings -->
         <Group id="countryOverlay" visible="false">
             <Poster width="1920" height="1080" uri="pkg:/images/ui/bg_main.png" />
             <Poster id="countryOverlayIcon" translation="[520, 48]" width="40" height="40"
@@ -241,26 +241,36 @@
                    color="0x8B9BB2FF" font="font:SmallSystemFont" visible="false" />
         </Group>
 
-        <!-- Settings overlay -->
+        <!-- Settings: sections on the left, the rows of the open one on the right -->
         <Group id="settingsOverlay" visible="false">
             <Poster width="1920" height="1080" uri="pkg:/images/ui/bg_main.png" />
-            <Poster translation="[520, 48]" width="38" height="38"
+            <Poster translation="[250, 60]" width="38" height="38"
                     uri="pkg:/images/ui/ic_settings.png" />
-            <Label id="settingsTitle" translation="[574, 42]" width="720" height="52"
+            <Label id="settingsTitle" translation="[304, 54]" width="380" height="52"
                    text="Settings" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
-            <Label id="settingsHint" translation="[520, 100]" width="880" height="30"
-                   text="OK or LEFT / RIGHT to change   ·   BACK to close"
+            <Label id="settingsHint" translation="[250, 1000]" width="1400" height="30"
+                   text="OK  choose   ·   LEFT or BACK  go back"
                    color="0x8B9BB2FF" font="font:SmallestSystemFont" />
-            <Label id="settingsSection" translation="[528, 146]" width="860" height="26"
-                   text="" color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
-            <MarkupList id="settingsList" translation="[520, 184]"
+            <MarkupList id="settingsNav" translation="[250, 130]"
+                        itemComponentName="MenuItem"
+                        itemSize="[380, 54]"
+                        itemSpacing="[0, 4]"
+                        numRows="7"
+                        vertFocusAnimationStyle="floatingFocus"
+                        clippingRect="[0, 0, 380, 420]"
+                        drawFocusFeedback="false" />
+            <Label id="settingsSection" translation="[770, 54]" width="880" height="52"
+                   text="" color="0x60A5FAFF" font="font:LargeBoldSystemFont" />
+            <MarkupList id="settingsList" translation="[762, 130]"
                         itemComponentName="SettingItem"
                         itemSize="[880, 86]"
                         itemSpacing="[0, 8]"
-                        numRows="9"
+                        numRows="8"
                         vertFocusAnimationStyle="floatingFocus"
-                        clippingRect="[0, 0, 880, 846]"
+                        clippingRect="[0, 0, 880, 760]"
                         drawFocusFeedback="false" />
+            <Label id="settingsNote" translation="[790, 350]" width="824" height="560" wrap="true"
+                   lineSpacing="6" color="0x8B9BB2FF" font="font:SmallestSystemFont" visible="false" />
         </Group>
 
         <!-- Floating rounded toast pill -->
@@ -278,6 +288,7 @@
         <Timer id="sleepTimer" duration="15" repeat="true" />
         <Timer id="clockTimer" duration="30" repeat="true" />
         <Timer id="watchTimer" duration="60" repeat="true" />
+        <Timer id="loadTimer" duration="15" repeat="false" />
     </children>
 
     <script type="text/brightscript" uri="pkg:/source/storage.brs" />

@@ -38,6 +38,10 @@ sub onContent()
         m.descLabel.visible = (c.description <> invalid and c.description <> "")
         m.valLabel.text = c.shortDescriptionLine1
         m.valLabel.visible = true
+        ' The texts get all the room the value leaves.
+        room = 804 - Len(m.valLabel.text) * 16
+        m.titleLabel.width = room
+        m.descLabel.width = room
     end if
     m.lastStyleState = -1
     updateStyle()

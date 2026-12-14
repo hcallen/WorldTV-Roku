@@ -1,136 +1,139 @@
 # WorldTV for Roku
 
-**Free live TV and internet radio from around the world, built natively for Roku TV and Roku streaming devices (BrightScript + SceneGraph).**
+**Free live TV and radio from around the world, built for the Roku remote: Roku TVs and Roku streaming players.**
 
-> Looking for Google TV, Android TV, or Amazon Fire TV? See the companion Android version at **[hcallen/WorldTV](https://github.com/hcallen/WorldTV)**.
+> **Google TV, Android TV or Fire TV user?** There is a separate app for those at **[hcallen/WorldTV](https://github.com/hcallen/WorldTV)**.
 
-WorldTV for Roku (`v0.4.2`) is a lightweight native Roku channel built to mirror [WorldTV for Android TV](https://github.com/hcallen/WorldTV). It streams public live TV channels from [iptv-org](https://github.com/iptv-org/iptv) and internet radio stations from [radio-browser.info](https://www.radio-browser.info), with TV-remote navigation, country search, fast A–Z country jumping, custom stream links, stats, and full-screen quick options.
+WorldTV for Roku is a lightweight native Roku app that plays public live TV channels and internet radio stations from every country. It has the WorldTV features that a Roku can support. Search and browse by country and category, or add your own stream links.
 
-WorldTV hosts no video or audio; it only plays publicly listed streams. Some channels may be offline or geo-blocked in your region.
+WorldTV hosts no video or audio; it only plays publicly listed streams. Some channels will be offline or blocked in your region.
 
-![WorldTV for Roku menu with Search and Countries shortcuts, category filter chips, channel logos, and live TV preview](docs/screenshots/menu.jpg)
+![Search & browse showing Outdoor channels in the United States, with the left menu, the filters, a live preview and the on-screen key hints](docs/screenshots/guide.jpg)
 
-| | |
-|---|---|
-| ![Search results showing Japan as a country above matching channels](docs/screenshots/search.jpg) | ![Fast A–Z Country Picker with jump by letter](docs/screenshots/countries.jpg) |
-| **Search:** finds countries (with aliases & codes) and channels together | **Countries (A–Z):** jump instantly by letter with `←` / `→` |
-| ![Folded channel guide with logos and large preview area](docs/screenshots/guide.jpg) | ![Radio guide with genre chips and station artwork preview](docs/screenshots/radio.jpg) |
-| **Folded guide:** left menu folds away automatically for a larger live preview | **Radio:** browse by country, genre, or worldwide popularity with genre chips |
-| ![Full-screen Radio Now Playing stage with artwork, metadata and clock](docs/screenshots/radio-playing.jpg) | ![Full-screen floating Options drawer with sleep timer toast](docs/screenshots/options.jpg) |
-| **Radio Now Playing:** artwork card, bitrate/genre info, local clock & InfoBar | **Full-screen Options (`Hold OK`):** captions, sleep timer, favorites, previous & random |
-| ![My channels screen with Add a channel row](docs/screenshots/my-channels.jpg) | ![Stats screen with time tuned in, countries explored, and most played](docs/screenshots/stats.jpg) |
-| **My channels / My stations:** add your own HLS, MP3, or AAC stream links | **Stats:** time tuned in, TV/Radio split, countries explored & clickable most played |
-| ![Settings with the current section shown above the list](docs/screenshots/settings.jpg) | ![Random picks from country picker with A–Z letter jump](docs/screenshots/random-country.jpg) |
-| **Settings:** Language, Start-up, Browsing, Random, Playback & Data; the section name shows above the list | **Random country picker:** pick any country with `←` / `→` jump by letter |
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with the letter U shown in the corner" width="100%"><br><b>Countries (A-Z):</b> ◀ ▶ jumps from letter to letter</td>
+<td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br><b>Filters:</b> each category shows how many channels it has</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for japan, with the country above a matching channel" width="100%"><br><b>Search:</b> finds countries and channels together</td>
+<td width="50%" valign="top"><img src="docs/screenshots/favorites.jpg" alt="Favorites with five news and sports channels" width="100%"><br><b>Favorites:</b> press <code>*</code> on a channel to add it</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/radio.jpg" alt="Radio stations in the United States with their logos" width="100%"><br><b>Radio:</b> stations by country, genre and language</td>
+<td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork and the station info" width="100%"><br>In full screen, with artwork and a clock</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/options.jpg" alt="The options drawer over a station in full screen" width="100%"><br><b>Options:</b> hold OK in full screen</td>
+<td width="50%" valign="top"><img src="docs/screenshots/my-channels.jpg" alt="My channels with three added channels and the Add a channel row" width="100%"><br><b>My channels:</b> your own stream links</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, countries explored and most played channels" width="100%"><br><b>Stats:</b> time tuned in, countries and most played</td>
+<td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br><b>Settings:</b> sections on the left, choices on the right</td>
+</tr>
+</table>
 
 ## Features
 
-### Finding countries & channels fast
-- **Combined Search (`🔍`):** Searches **countries AND channels/stations together**, putting matching countries at the top (`Country · OK to open`) so you can jump straight to any country. Supports 2-letter codes (`us`, `gb`, `jp`), common aliases (`uk`, `usa`, `holland`, `turkey`, `czech republic`, `korea`, `uae`, `brasil`, `deutschland`…), and accent-insensitive matching.
-- **Countries (A–Z) picker (`🌍`):** Accessible right beside the title or in the menu — press **`←` / `→`** to jump instantaneously by letter (`A → B → C … Z`) with a large letter indicator badge, keeping the left menu compact and fast.
-- **Category & genre filter chips:** When browsing a country, press **UP** from row 1 to filter by TV category or radio genre without leaving the country.
-- **Sort lists:** Order by Default, Most played, or A–Z.
+### Watching and listening
+- **Live TV:** thousands of public channels from [iptv-org](https://github.com/iptv-org/iptv).
+- **Radio:** the most popular stations of every country from [radio-browser.info](https://www.radio-browser.info), and a search through all of them.
+- **Live preview:** Press OK to preview a channel or station. Press OK again or ▶ for full screen.
+- **Channel surfing:** ▲ / ▼ in full screen, skipping broken channels. The replay button goes back to the previous channel.
+- **Automatic recovery:** stalled or frozen streams are reloaded. You choose how long to wait for one that doesn't load.
+- **Hide streams that failed:** leave out what didn't work the last time.
+- **Closed captions** can be switched on while watching or in Settings.
+- **Sleep timer:** stops playback after 15 to 90 minutes.
+- **Opens where you left off,** or always in TV or Radio.
 
-### Languages
-- **Menu language:** English, Español, Français, Deutsch, Português, Italiano or Bahasa Indonesia, or the Roku's own language. Menus, settings, messages, on-screen help and channel categories are translated, and switching applies straight away.
-- **Broadcast language:** Show only channels and stations in one of 34 languages (Spanish, Arabic, Hindi, Japanese, …). Country lists, category chips and Random channel / station all follow it, and the list title shows the language (`United States · Spanish`).
+### Finding things
+- **🔍 Search & browse:** by name, country, category and broadcast language.
+- **Filter counts:** each category and radio genre shows how many channels or stations it would list.
+- **🌍 Countries (A-Z):** jump through every country by letter.
+- **⭐ Favorites:** keep the channels and stations you like together.
+- **🕘 Recent:** the last channels and stations you played.
+- **🎲 Random:** plays something from the list you're looking at.
+- **➕ My channels / My stations:** add your own stream links.
+- **Sorting:** most popular, most played by you, or A–Z.
 
-### Watching & listening
-- **Live TV & Internet Radio:** Public TV channels via lightweight per-country/category `.m3u` lists (tailored for Roku memory limits), plus thousands of radio stations (MP3, AAC, FLAC, HLS) from `radio-browser.info`.
-- **Collapsible sidebar & large preview:** The left menu folds away automatically while browsing channels so the live preview expands (toggleable in Settings, along with **Sound in the preview**).
-- **Start-up & Resume:** Choose **Start in** (`Last used`, `TV`, `Radio`), **Resume the last channel**, and **Start in full screen**.
-- **Full-screen channel surfing:** Press **OK** to preview, **OK** again (or **RIGHT**) for full screen. Use **UP / DOWN** to surf channels with optional automatic skipping of broken streams, **REPLAY** for the previous channel, and **Hold OK** for the floating **Options** drawer.
-- **Radio Now Playing stage:** Full-screen radio displays a frosted artwork card, station details, local clock, and sleep timer countdown.
-- **Random channel / station:** Retries until a working stream plays — from **All countries**, **Current country**, or **any specific country** chosen in the A–Z picker, optionally narrowed by TV category or radio genre.
-- **My channels / My stations:** Add your own stream links (`https://...` HLS, MP3, AAC) right from the TV keyboard; press `*` to remove an entry.
-- **Stats:** Tracks watching & listening minutes (TV vs Radio), countries tuned in, and your most-played channels/stations (press `OK` on any row to play it).
-- **Closed captions, Sleep timer & Failed-stream filter:** Toggle captions, customize InfoBar duration (`3s`/`5s`/`8s`/`12s`), set a `15 / 30 / 45 / 60 / 90`-minute sleep timer, and optionally hide previously failed streams.
+### Made for a remote
+- **Key hints** on screen show what each button does where you are.
+- **Nothing changes by accident:** moving only highlights; OK chooses.
+- **More room for the list:** the menu folds away while you browse.
 
-> **Platform differences vs Android TV:** Because Roku OS decodes a single hardware video stream at a time and runs in a sandboxed BrightScript/SceneGraph environment without 3D Canvas drawing or local HTTP server sockets, features like 2–4 stream Multi-View, the 3D globe, and Wi-Fi backup/sync live in [hcallen/WorldTV](https://github.com/hcallen/WorldTV). On Roku, the instant **🌍 Countries (A–Z)** picker replaces the 3D globe for fast country browsing.
+### Stats, languages and more
+- **📊 Stats:** TV and radio time, most-played channels and countries explored, all kept on the Roku.
+- **7 menu languages:** English, Español, Français, Deutsch, Português, Italiano and Bahasa Indonesia.
+- **Updates:** WorldTV tells you when a new version is out. You can turn the check off in **Settings → About & updates**. A Roku app can't install its own updates, so you install the new version the same way as the first.
 
-## Installing (Sideloading to Roku)
+## Install
 
-1. **Enable Developer Mode on your Roku:**
-   - Press **`Home ×3`, `Up ×2`, `Right`, `Left`, `Right`, `Left`, `Right`** on your Roku remote.
-   - Note your Roku's IP address, enable the installer, set a developer password, and let the Roku reboot.
-2. **Deploy from source:**
-   ```sh
-   cp .env.example .env
-   # Edit .env and set ROKU_IP and ROKU_PASS
-   ./deploy.sh
-   ```
-   Or download the pre-packaged `.zip` from [Releases](https://github.com/hcallen/WorldTV-Roku/releases) and upload it at `http://<ROKU_IP>/` (username `rokudev`).
-3. **Optional live debug logs:**
-   ```sh
-   nc <ROKU_IP> 8085
-   ```
-
-## Remote controls
-
-Navigation mirrors [WorldTV for Android TV](https://github.com/hcallen/WorldTV):
-
-| Where | Button | Action |
-|---|---|---|
-| **Channel list** | `OK` on a country result | Open that country's channel list |
-| | `OK` on a channel | Play it in the preview |
-| | `OK` on the playing channel (or `→`) | Enter full screen |
-| | `*` | Add or remove favorite (or remove custom entry in My channels) |
-| | `↑` at the top of a country list | Jump to category / genre filter chips (`←` / `→` to pick, `OK` to apply, `↓` back to list) |
-| | `<<` (Rewind) | Jump to the top of the list |
-| | `←` or `BACK` | Show the left menu |
-| **Left menu** | `↑` / `↓` | Move highlight |
-| | `OK` | Open the highlighted entry and move into its list |
-| | `→` | Move into the list already showing |
-| | `<<` (Rewind) | Jump to top and `TV / Radio` switch |
-| | `↑` at the top (`Favorites`) | Jump to `TV / Radio` switch (`↑` again jumps to top `🔍` Search & `🌍` Countries buttons) |
-| | `BACK` (twice) | Exit WorldTV |
-| **Countries (A–Z) picker** | `←` / `→` (or `<<` / `>>`) | Jump by letter (`A → B → C … Z`) |
-| | `OK` / `BACK` | Select country / close |
-| **Full screen** | `↑` / `↓` | Previous / next channel (auto-skips offline streams when enabled) |
-| | `OK` (short press) or `→` | Show / hide channel info (or retry if a stream failed) |
-| | **`Hold OK`** (~0.5s) | Open the **Options** drawer (previous channel, captions, sleep timer, favorite, random) |
-| | `*` | Roku system Audio/Captions menu during TV video; WorldTV Options during Radio |
-| | `REPLAY` | Switch to previous channel |
-| | `PLAY / PAUSE` | Pause / resume stream |
-| | `←` | Return to guide **with the left menu open** |
-| | `BACK` | Return to guide **in the channel list** |
-| **Options drawer** | `OK` / `←` or `BACK` | Choose option / close drawer |
-| **Stats** | `OK` on a row / `BACK` | Play that channel or station / close Stats |
-| **Settings** | `OK` or `←` / `→` | Change highlighted setting (`OK` on **Menu language** or **Broadcast language** opens a list to pick from; `OK` on **Random picks from** opens the A–Z Country Picker) |
-| | `BACK` | Close Settings |
-
-## Project layout
+WorldTV isn't in the Roku store. You install it from a computer on the same home network, after turning on the Roku's developer mode once. The latest version is always at the same link:
 
 ```
-manifest                    Roku channel manifest (FHD 1080p, v0.4.2)
-source/
-  main.brs                  SceneGraph entry point
-  storage.brs               roRegistrySection persistence (settings, favorites, recents, custom links, stats, resume)
-  countries.brs             Country search, common aliases, accent folding & A–Z letter jump
-  i18n.brs                  Menu language (Loc / LocF lookups) and the broadcast-language list
-  i18n_data.brs             Translations for Spanish, French, German, Portuguese, Italian & Indonesian
-components/
-  MainScene.xml / .brs      Guide UI, collapsible sidebar, category chips, search, A–Z picker, stats, settings & playback
-  FetchTask.xml / .brs      Background Task fetching iptv-org M3Us & radio-browser.info JSON
-  ChannelItem.xml / .brs    Channel / station / country-search / add-custom row with logo tile
-  CountryItem.xml / .brs    A–Z country picker row with country code pill
-  MenuItem.xml / .brs       Left sidebar row with icons & section headers
-  OptionItem.xml / .brs     Full-screen Options drawer row
-  SettingItem.xml / .brs    Settings row & section headers
-images/
-  channel-poster_*.png      Roku Home screen posters (HD / FHD)
-  splash_*.png              Launch splash screens (HD / FHD)
-  ui/                       9-patch rounded surfaces, ambient gradients & vector icons
-docs/screenshots/           Screenshots captured live from a Roku Streaming Stick Plus
-deploy.sh                   Zips and sideloads directly to your Roku over HTTP
+https://github.com/hcallen/WorldTV-Roku/releases/latest/download/WorldTV-Roku.zip
 ```
+
+A Roku holds one app installed this way at a time: installing WorldTV replaces any other.
+
+### First: turn on developer mode
+1. On the Roku remote, press **Home** 3 times, **Up** 2 times, then **Right, Left, Right, Left, Right**.
+2. Write down the address on the screen (for example `http://192.168.1.60`).
+3. Choose **Enable installer and restart**, accept the agreement and choose a password. The Roku restarts.
+
+### A. With a web browser (easiest: Windows, Mac, Linux or Chromebook)
+1. Download [WorldTV-Roku.zip](https://github.com/hcallen/WorldTV-Roku/releases/latest/download/WorldTV-Roku.zip). Don't unzip it. If Safari on a Mac unzips it for you, use another browser, or turn off **Open "safe" files after downloading** in Safari's settings.
+2. Open the Roku's address from above in the browser. Sign in with the user name `rokudev` and your password.
+3. Choose **Upload**, pick `WorldTV-Roku.zip`, then choose **Install** (or **Replace**). WorldTV opens on the TV.
+
+### B. With commands
+Replace `<roku-ip>` with the Roku's address, without `http://`. You're asked for the password you chose.
+
+**Windows 10 or newer** (PowerShell or Command Prompt):
+```bat
+curl.exe -L -O https://github.com/hcallen/WorldTV-Roku/releases/latest/download/WorldTV-Roku.zip
+curl.exe --digest -u rokudev -F "mysubmit=Install" -F "archive=@WorldTV-Roku.zip" http://<roku-ip>/plugin_install
+```
+
+**Mac or Linux** (Terminal):
+```sh
+curl -L -O https://github.com/hcallen/WorldTV-Roku/releases/latest/download/WorldTV-Roku.zip
+curl --digest -u rokudev -F "mysubmit=Install" -F "archive=@WorldTV-Roku.zip" http://<roku-ip>/plugin_install
+```
+
+WorldTV appears at the end of the Roku's Home screen. New versions install over the old one and keep your settings, favorites, Recent, stats and your own channels. Removing the app deletes them.
+
+## Build it yourself
+
+There is nothing to compile: the app is a ZIP of four items in this repository.
+
+**Mac or Linux**, which also installs it on your Roku:
+```sh
+cp .env.example .env   # then fill in your Roku's address and password
+./deploy.sh
+```
+
+**Windows 10 or newer**, then install the ZIP as above:
+```bat
+tar -a -c -f WorldTV-Roku.zip manifest source components images
+```
+
+To run the tests, install Python 3 and the BrightScript interpreter (`npm install -g brs@0.45.0`), then run `python3 tests/run.py` (on Windows, `python tests\run.py`).
+
+If you fork this repository, GitHub Actions publishes a release from every push to `main`. Point the update check in `components/FetchTask.brs` at your repository.
+
+## Notes
+
+- **Privacy** — WorldTV stores settings, favorites, Recent, stats and your channels on the Roku. It connects to channel directories, logo and stream providers, and GitHub for updates. Radio searches go to radio-browser.info.
+- **Country names** in English follow the data sources (for example Turkiye). Search also accepts other familiar names ("turkey", "czechia", "holland").
+- **Translations** live in [`i18n_data.brs`](source/i18n_data.brs); corrections are welcome.
+- **Lists** are downloaded when you open them. **Refresh channel list** or **Refresh stations** at the bottom of the menu fetches them again, and so does **Settings → Data → Refresh lists now**.
 
 ## Credits
 
 - TV channels: [iptv-org/iptv](https://github.com/iptv-org/iptv) and the [iptv-org API](https://github.com/iptv-org/api)
 - Radio stations: [radio-browser.info](https://www.radio-browser.info)
-- Companion Android TV / Google TV / Fire TV app: [hcallen/WorldTV](https://github.com/hcallen/WorldTV)
 
 ## License
 
-WorldTV for Roku is released under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+WorldTV for Roku is released under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You're free to use, study, change and share it for any noncommercial purpose; selling it or using it commercially isn't permitted. The channel and station lists, logos and streams belong to their respective owners and sources (see **Credits**).

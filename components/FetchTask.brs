@@ -146,6 +146,15 @@ sub executeFetch()
         else
             res.error = "Couldn't load stations for this genre"
         end if
+
+    else if req = "latest_release"
+        info = ParseJson(HttpGet("https://api.github.com/repos/hcallen/WorldTV-Roku/releases/latest"))
+        if type(info) = "roAssociativeArray" and info.tag_name <> invalid
+            tag = info.tag_name
+            if LCase(Left(tag, 1)) = "v" then tag = Mid(tag, 2)
+            res.ok = true
+            res.items = [tag]
+        end if
     end if
 
     m.top.result = res
@@ -203,7 +212,7 @@ function ExtractAttr(line as String, attr as String) as String
     return Mid(line, startPos, endPos - startPos)
 end function
 
-' Lightweight URL extractor with no 500-item cap for broadcast language index filtering.
+' Lightweight URL extractor for broadcast language index filtering.
 function ParseM3uUrls(body as String) as Object
     out = []
     seen = {}
@@ -232,13 +241,16 @@ function ParseM3u(body as String, defaultCountry as String) as Object
     curGroup = ""
     curRes = ""
     curGeo = false
+    curAgent = ""
+    curReferrer = ""
 
     for each rawLine in lines
         line = rawLine.Trim()
-        if line = "" then continue for
         if Left(line, 7) = "#EXTINF"
             curId = ExtractAttr(line, "tvg-id")
             curLogo = ExtractAttr(line, "tvg-logo")
+            curAgent = ""
+            curReferrer = ""
             rawGroup = ExtractAttr(line, "group-title")
             gParts = []
             for each gp in rawGroup.Split(";")
@@ -273,13 +285,15 @@ function ParseM3u(body as String, defaultCountry as String) as Object
                     exit for
                 end if
             end for
+        else if Left(line, 27) = "#EXTVLCOPT:http-user-agent="
+            curAgent = Mid(line, 28).Trim()
+        else if Left(line, 25) = "#EXTVLCOPT:http-referrer="
+            curReferrer = Mid(line, 26).Trim()
         else if Left(line, 1) = "#"
             ' Ignore other M3U directives
+        else if seen.DoesExist(line)
+            curName = ""
         else if Left(line, 7) = "http://" or Left(line, 8) = "https://"
-            if seen.DoesExist(line)
-                curName = ""
-                continue for
-            end if
             seen[line] = true
             displayName = curName
             if displayName = "" then displayName = line
@@ -291,7 +305,7 @@ function ParseM3u(body as String, defaultCountry as String) as Object
             metaStr = metaParts.Join("  ·  ")
             chId = curId
             if chId = "" then chId = line
-            out.Push({
+            item = {
                 id: chId
                 name: displayName
                 url: line
@@ -301,14 +315,19 @@ function ParseM3u(body as String, defaultCountry as String) as Object
                 group: curGroup
                 geoBlocked: curGeo
                 isRadio: false
-            })
+            }
+            ' Some streams only answer a certain browser or website.
+            if curAgent <> "" then item.userAgent = curAgent
+            if curReferrer <> "" then item.referrer = curReferrer
+            out.Push(item)
             curName = ""
             curId = ""
             curLogo = ""
             curGroup = ""
             curRes = ""
             curGeo = false
-            if out.Count() >= 500 then exit for
+            curAgent = ""
+            curReferrer = ""
         end if
     end for
     return out
