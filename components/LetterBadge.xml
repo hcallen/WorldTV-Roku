@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The letter a list is at while jumping by letter, shown big over the middle of the list for a moment. -->
+<component name="LetterBadge" extends="Group">
+    <interface>
+        <field id="letter" type="string" alias="letterLabel.text" />
+    </interface>
+    <children>
+        <Poster width="140" height="120" uri="pkg:/images/ui/pill_blue.9.png" />
+        <Label id="letterLabel" width="140" height="120" horizAlign="center" vertAlign="center"
+               text="A" color="0xFFFFFFFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="84" />
+        </Label>
+    </children>
+</component>

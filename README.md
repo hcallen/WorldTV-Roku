@@ -8,20 +8,20 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 
 WorldTV hosts no video or audio; it only plays publicly listed streams. Some channels will be offline or blocked in your region.
 
-![Search & browse showing Outdoor channels in the United States, with the left menu, the filters, a live preview and the on-screen key hints](docs/screenshots/guide.jpg)
+![Search & browse showing Travel channels in the United States, with the left menu, the filters, a live preview and the on-screen key hints](docs/screenshots/guide.jpg)
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with the letter U shown in the corner" width="100%"><br><b>Countries (A-Z):</b> ◀ ▶ jumps from letter to letter</td>
-<td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br><b>Filters:</b> each category shows how many channels it has</td>
+<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with their flags, how many channels each has, and the letter U shown in the corner" width="100%"><br><b>Countries (A-Z):</b> ◀ ▶, or holding ▲ ▼, jumps from letter to letter</td>
+<td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br><b>Filters:</b> each choice shows how many channels it would list</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for japan, with the country above a matching channel" width="100%"><br><b>Search:</b> finds countries and channels together</td>
-<td width="50%" valign="top"><img src="docs/screenshots/favorites.jpg" alt="Favorites with five news and sports channels" width="100%"><br><b>Favorites:</b> press <code>*</code> on a channel to add it</td>
+<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for panama with the United States chosen: one channel there" width="100%"><br><b>Search:</b> finds countries and channels, within the filters you chose</td>
+<td width="50%" valign="top"><img src="docs/screenshots/favorites.jpg" alt="Favorites with five nature, travel and music channels" width="100%"><br><b>Favorites:</b> press <code>*</code> on a channel to add it</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/radio.jpg" alt="Radio stations in the United States with their logos" width="100%"><br><b>Radio:</b> stations by country, genre and language</td>
-<td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork and the station info" width="100%"><br>In full screen, with artwork and a clock</td>
+<td width="50%" valign="top"><img src="docs/screenshots/radio.jpg" alt="Jazz stations in the United States with their logos" width="100%"><br><b>Radio:</b> stations by country, genre and language</td>
+<td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork, the song playing and the station info" width="100%"><br>In full screen, with artwork, the song and a clock</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/options.jpg" alt="The options drawer over a station in full screen" width="100%"><br><b>Options:</b> hold OK in full screen</td>
@@ -38,28 +38,35 @@ WorldTV hosts no video or audio; it only plays publicly listed streams. Some cha
 ### Watching and listening
 - **Live TV:** thousands of public channels from [iptv-org](https://github.com/iptv-org/iptv).
 - **Radio:** the most popular stations of every country from [radio-browser.info](https://www.radio-browser.info), and a search through all of them.
+- **Song titles:** the song playing, for stations that send it.
 - **Live preview:** Press OK to preview a channel or station. Press OK again or ▶ for full screen.
 - **Channel surfing:** ▲ / ▼ in full screen, skipping broken channels. The replay button goes back to the previous channel.
+- **Channels with several streams:** one row each. OK asks which stream to play, and a stream that doesn't work moves on to the next.
+- **Quality and audio tracks:** pick them in the options drawer.
+- **Stream health:** picture size, bitrate, codecs, connection speed and time spent buffering in a corner of full screen, turned on in the options drawer.
 - **Automatic recovery:** stalled or frozen streams are reloaded. You choose how long to wait for one that doesn't load.
 - **Hide streams that failed:** leave out what didn't work the last time.
 - **Closed captions** can be switched on while watching or in Settings.
 - **Sleep timer:** stops playback after 15 to 90 minutes.
-- **Opens where you left off,** or always in TV or Radio.
+- **Start-up:** opens with the menu or with what was playing, in TV, Radio or where you left off.
 
 ### Finding things
-- **🔍 Search & browse:** by name, country, category and broadcast language.
-- **Filter counts:** each category and radio genre shows how many channels or stations it would list.
-- **🌍 Countries (A-Z):** jump through every country by letter.
-- **⭐ Favorites:** keep the channels and stations you like together.
+- **🔍 Search & browse:** by name, country, category and broadcast language; a search keeps to the filters chosen. **Clear** resets them all.
+- **Filter counts:** every TV country, category and language, and every radio genre and language, shows how many channels or stations it would list with your other filters.
+- **🌍 Countries (A-Z)** with their flags, also beside every channel's country.
+- **Long lists:** hold ▲ or ▼ to jump from letter to letter in every A–Z list, filter choices included. The replay button goes back to the filters.
+- **⭐ Favorites:** keep the channels and stations you like together, or any of a channel's streams.
 - **🕘 Recent:** the last channels and stations you played.
+- **📈 Popular worldwide:** the stations most listened to right now.
 - **🎲 Random:** plays something from the list you're looking at.
 - **➕ My channels / My stations:** add your own stream links.
-- **Sorting:** most popular, most played by you, or A–Z.
+- **Sorting:** A–Z, or most played by you.
 
 ### Made for a remote
 - **Key hints** on screen show what each button does where you are.
 - **Nothing changes by accident:** moving only highlights; OK chooses.
 - **More room for the list:** the menu folds away while you browse.
+- **Long names scroll** on the highlighted row.
 
 ### Stats, languages and more
 - **📊 Stats:** TV and radio time, most-played channels and countries explored, all kept on the Roku.
@@ -127,12 +134,13 @@ If you fork this repository, GitHub Actions publishes a release from every push 
 - **Privacy** — WorldTV stores settings, favorites, Recent, stats and your channels on the Roku. It connects to channel directories, logo and stream providers, and GitHub for updates. Radio searches go to radio-browser.info.
 - **Country names** in English follow the data sources (for example Turkiye). Search also accepts other familiar names ("turkey", "czechia", "holland").
 - **Translations** live in [`i18n_data.brs`](source/i18n_data.brs); corrections are welcome.
-- **Lists** are downloaded when you open them. **Refresh channel list** or **Refresh stations** at the bottom of the menu fetches them again, and so does **Settings → Data → Refresh lists now**.
+- **Lists** are kept on the Roku for 12 hours (country lists for a week), so they open quickly. **Refresh channel list** or **Refresh stations** at the bottom of the menu fetches them again, and so does **Settings → Data → Refresh lists now**.
 
 ## Credits
 
 - TV channels: [iptv-org/iptv](https://github.com/iptv-org/iptv) and the [iptv-org API](https://github.com/iptv-org/api)
 - Radio stations: [radio-browser.info](https://www.radio-browser.info)
+- Flags: [flagcdn.com](https://flagcdn.com)
 
 ## License
 

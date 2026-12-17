@@ -12,21 +12,17 @@ sub onContent()
     m.titleLabel.text = c.title
 
     subText = ""
-    if c.shortDescriptionLine1 <> invalid and c.shortDescriptionLine1 <> ""
+    if hasText(c.shortDescriptionLine1)
         subText = c.shortDescriptionLine1
-    else if c.description <> invalid and c.description <> ""
+    else if hasText(c.description)
         subText = c.description
     end if
     m.subLabel.text = subText
 
-    hasIcon = (c.HDPosterUrl <> invalid and c.HDPosterUrl <> "")
-    if hasIcon
-        m.icon.uri = c.HDPosterUrl
-        m.icon.visible = true
+    if showIcon(m.icon, c.HDPosterUrl)
         xPos = 76
         w = 560
     else
-        m.icon.visible = false
         xPos = 24
         w = 612
     end if
@@ -42,27 +38,10 @@ sub onContent()
         m.subLabel.visible = true
     end if
 
-    m.lastStyleState = -1
-    updateStyle()
-end sub
-
-sub onFocus()
-    updateStyle()
+    restyle()
 end sub
 
 sub updateStyle()
-    state = 0
-    if m.top.itemHasFocus and m.top.focusPercent >= 0.5 then state = 1
-    if state = m.lastStyleState then return
-    m.lastStyleState = state
-
-    if state = 1
-        m.bg.uri = "pkg:/images/ui/card_focus.9.png"
-        m.titleLabel.color = "0xFFFFFFFF"
-        m.subLabel.color = "0x93C5FDFF"
-    else
-        m.bg.uri = "pkg:/images/ui/card_idle.9.png"
-        m.titleLabel.color = "0xF1F5F9FF"
-        m.subLabel.color = "0x60A5FAFF"
-    end if
+    state = nextStyleState(false)
+    if state >= 0 then paintCard(state, m.bg, m.titleLabel, invalid, m.subLabel)
 end sub

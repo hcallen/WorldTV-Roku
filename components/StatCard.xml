@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- One summary card on the Stats screen: a heading, a value and a line under it. -->
+<component name="StatCard" extends="Group">
+    <interface>
+        <field id="header" type="string" alias="hdr.text" />
+        <field id="value" type="string" alias="val.text" />
+        <field id="sub" type="string" alias="sub.text" />
+        <field id="subColor" type="color" alias="sub.color" />
+    </interface>
+    <children>
+        <Poster width="280" height="124" uri="pkg:/images/ui/card_idle.9.png" />
+        <Label id="hdr" translation="[22, 18]" width="236" height="24"
+               color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
+        <Label id="val" translation="[22, 46]" width="236" height="40"
+               color="0xF8FAFCFF" font="font:MediumBoldSystemFont" />
+        <Label id="sub" translation="[22, 88]" width="236" height="24"
+               color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+    </children>
+</component>

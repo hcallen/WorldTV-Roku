@@ -1,18 +1,5 @@
 ' Country search, alias matching, accent folding, and A-Z letter jumping.
 
-function FoldSearchText(s as String) as String
-    if s = invalid then return ""
-    t = LCase(s.Trim())
-    ' Common accented Latin letters -> ASCII
-    t = t.Replace("á", "a").Replace("à", "a").Replace("â", "a").Replace("ä", "a").Replace("ã", "a").Replace("å", "a")
-    t = t.Replace("é", "e").Replace("è", "e").Replace("ê", "e").Replace("ë", "e")
-    t = t.Replace("í", "i").Replace("ì", "i").Replace("î", "i").Replace("ï", "i")
-    t = t.Replace("ó", "o").Replace("ò", "o").Replace("ô", "o").Replace("ö", "o").Replace("õ", "o").Replace("ø", "o")
-    t = t.Replace("ú", "u").Replace("ù", "u").Replace("û", "u").Replace("ü", "u")
-    t = t.Replace("ñ", "n").Replace("ç", "c").Replace("ý", "y").Replace("ÿ", "y")
-    t = t.Replace("ş", "s").Replace("ğ", "g").Replace("ı", "i").Replace("č", "c").Replace("ž", "z").Replace("š", "s")
-    return t
-end function
 
 function CountryAliases() as Object
     return {
@@ -69,6 +56,12 @@ function SearchCountries(countries as Object, query as String) as Object
     aliasCode = ""
     if aliases.DoesExist(q) then aliasCode = aliases[q]
 
+    ' Countries with another name that contains the search (worked out once, not per country)
+    aliasHits = []
+    for each ak in aliases
+        if Instr(1, ak, q) > 0 then aliasHits.Push(aliases[ak])
+    end for
+
     exact = []
     starts = []
     contains = []
@@ -76,28 +69,8 @@ function SearchCountries(countries as Object, query as String) as Object
 
     for each c in countries
         code = UCase(c.code)
-        if seen.DoesExist(code) then continue for
-        cname = FoldSearchText(c.name)
-
-        matched = 0 ' 1=exact, 2=startsWith, 3=contains
-        if code = UCase(q) or (aliasCode <> "" and (code = aliasCode or (aliasCode = "GB" and code = "UK")))
-            matched = 1
-        else if cname = q
-            matched = 1
-        else if Left(cname, Len(q)) = q
-            matched = 2
-        else if Instr(1, cname, q) > 0
-            matched = 3
-        else
-            ' Check if query matches prefix of an alias for this country
-            for each ak in aliases
-                ac = aliases[ak]
-                if (ac = code or (ac = "GB" and code = "UK")) and (Left(ak, Len(q)) = q or Instr(1, ak, q) > 0)
-                    matched = 2
-                    exit for
-                end if
-            end for
-        end if
+        matched = 0
+        if not seen.DoesExist(code) then matched = countryMatch(c.name, code, q, aliasCode, aliasHits)
 
         if matched > 0
             seen[code] = true
@@ -123,59 +96,102 @@ function SearchCountries(countries as Object, query as String) as Object
     return out
 end function
 
+' How well a country fits a folded search: 1 exact (code, name or alias), 2 its name or another name starts with it, 3 its name contains it, 0 not at all.
+function countryMatch(name as String, code as String, q as String, aliasCode as String, aliasHits as Object) as Integer
+    if code = UCase(q) or sameCountry(code, aliasCode) then return 1
+    cname = FoldSearchText(name)
+    if cname = q then return 1
+    if Left(cname, Len(q)) = q then return 2
+    if Instr(1, cname, q) > 0 then return 3
+    for each ac in aliasHits
+        if sameCountry(code, ac) then return 2
+    end for
+    return 0
+end function
+
+' Whether a country code is the one an alias stands for (iptv-org lists Britain as UK, ISO as GB).
+function sameCountry(code as String, aliasCode as String) as Boolean
+    return aliasCode <> "" and IsoCountry(code) = aliasCode
+end function
+
+
+
+' Where a list's A-Z part starts: from there on the rows go by first letter ("#" rows, digits and signs, fit
+' anywhere). Rows above it (what you play most) are one stop for the letter jump, "*". A list mostly not in
+' A-Z order (a ranking) has none: the row count. floor: rows that are always above it (All countries).
+function AlphaStart(items as Object, floor = 0 as Integer) as Integer
+    n = items.Count()
+    start = floor
+    lo = ""
+    for i = n - 1 to floor step -1
+        l = letterOf(items[i])
+        if l <> "#"
+            if lo <> "" and l > lo
+                start = i + 1
+                exit for
+            end if
+            lo = l
+        end if
+    end for
+    if n - start < start - floor then return n
+    return start
+end function
+
+' The letter shown for a row while jumping: "*" above the A-Z part.
+function RunLetter(items as Object, idx as Integer, minIdx as Integer) as String
+    if idx < minIdx or idx >= items.Count() then return "*"
+    return letterOf(items[idx])
+end function
+
 function JumpByLetterIndex(items as Object, curIdx as Integer, delta as Integer, minIdx = 0 as Integer) as Integer
     n = items.Count()
     if n <= minIdx then return curIdx
+    ' From the rows above the letters, the first letter is next.
+    if curIdx < minIdx and delta > 0 then return minIdx
     if curIdx < minIdx then curIdx = minIdx
-    curName = ""
-    if curIdx < n and items[curIdx].title <> invalid then curName = UCase(FoldSearchText(items[curIdx].title))
-    if curName = "" and curIdx < n and items[curIdx].name <> invalid then curName = UCase(FoldSearchText(items[curIdx].name))
-    curLetter = Left(curName, 1)
+    curLetter = ""
+    if curIdx < n then curLetter = letterOf(items[curIdx])
 
     if delta > 0
         for i = curIdx + 1 to n - 1
-            nm = ""
-            if items[i].title <> invalid then nm = UCase(FoldSearchText(items[i].title)) else if items[i].name <> invalid then nm = UCase(FoldSearchText(items[i].name))
-            ltr = Left(nm, 1)
+            ltr = letterOf(items[i])
             if ltr <> "" and ltr <> curLetter then return i
         end for
         return minIdx
-    else
-        ' First move back to the start of the previous letter group
-        prevLetter = ""
-        foundIdx = -1
-        for i = curIdx - 1 to minIdx step -1
-            nm = ""
-            if items[i].title <> invalid then nm = UCase(FoldSearchText(items[i].title)) else if items[i].name <> invalid then nm = UCase(FoldSearchText(items[i].name))
-            ltr = Left(nm, 1)
-            if prevLetter = ""
-                if ltr <> "" and ltr <> curLetter
-                    prevLetter = ltr
-                    foundIdx = i
-                end if
-            else
-                if ltr = prevLetter
-                    foundIdx = i
-                else
-                    exit for
-                end if
-            end if
-        end for
-        if foundIdx >= minIdx then return foundIdx
-        ' Wrap to first item of the last letter group
-        lastName = ""
-        if items[n - 1].title <> invalid then lastName = UCase(FoldSearchText(items[n - 1].title)) else if items[n - 1].name <> invalid then lastName = UCase(FoldSearchText(items[n - 1].name))
-        lastLtr = Left(lastName, 1)
-        firstOfLast = n - 1
-        for i = n - 2 to minIdx step -1
-            nm = ""
-            if items[i].title <> invalid then nm = UCase(FoldSearchText(items[i].title)) else if items[i].name <> invalid then nm = UCase(FoldSearchText(items[i].name))
-            if Left(nm, 1) = lastLtr
-                firstOfLast = i
-            else
-                exit for
-            end if
-        end for
-        return firstOfLast
     end if
+
+    ' First move back to the start of the previous letter group
+    prevLetter = ""
+    foundIdx = -1
+    for i = curIdx - 1 to minIdx step -1
+        ltr = letterOf(items[i])
+        if prevLetter = ""
+            if ltr <> "" and ltr <> curLetter
+                prevLetter = ltr
+                foundIdx = i
+            end if
+        else if ltr = prevLetter
+            foundIdx = i
+        else
+            exit for
+        end if
+    end for
+    if foundIdx >= minIdx then return foundIdx
+    ' Wrap to first item of the last letter group
+    lastLtr = letterOf(items[n - 1])
+    firstOfLast = n - 1
+    for i = n - 2 to minIdx step -1
+        if letterOf(items[i]) <> lastLtr then exit for
+        firstOfLast = i
+    end for
+    return firstOfLast
+end function
+
+' The flag image bundled for a country code, or "" when there is none. iptv-org writes the United Kingdom as UK.
+function flagUri(code as Dynamic) as String
+    if code = invalid or Len(code) <> 2 then return ""
+    c = LCase(IsoCountry(code))
+    if m.flagCodes = invalid then m.flagCodes = " ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et eu fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um un us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw "
+    if Instr(1, m.flagCodes, " " + c + " ") = 0 then return ""
+    return "pkg:/images/flags/" + c + ".png"
 end function

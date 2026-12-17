@@ -4,7 +4,13 @@
         <field id="requestType" type="string" />
         <field id="param" type="string" />
         <field id="token" type="integer" value="0" />
+        <!-- Lists kept before this time (seconds) are fetched again: the last Refresh. -->
+        <field id="newerThan" type="integer" value="0" />
+        <!-- tv_counts: which filter list to count, with the filters in use (CatalogCounts). -->
+        <field id="query" type="assocarray" />
         <field id="result" type="assocarray" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
     <script type="text/brightscript" uri="pkg:/components/FetchTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Catalog.brs" />
 </component>

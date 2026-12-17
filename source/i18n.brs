@@ -21,7 +21,7 @@ function MenuLangLabel(code as String) as String
 end function
 
 sub InitI18n()
-    ApplyMenuLanguage(LoadSetting("lang", "auto"))
+    ApplyMenuLanguage(Setting("lang"))
 end sub
 
 sub ApplyMenuLanguage(code as String)
@@ -43,7 +43,7 @@ end sub
 function Loc(en as String) as String
     if m.i18nMap <> invalid and m.i18nMap.DoesExist(en)
         v = m.i18nMap[en]
-        if v <> invalid and v <> "" then return v
+        if hasText(v) then return v
     end if
     return en
 end function
@@ -99,13 +99,21 @@ function BroadcastLanguages() as Object
 end function
 
 function BroadcastLangInfo(code as String) as Object
+    l = BroadcastLangByCode(code)
+    if l <> invalid then return l
+    ' Any language: the list's first entry.
+    return BroadcastLanguages()[0]
+end function
+
+' A broadcast language by its two- or three-letter code (an audio track's "eng"); invalid when there's none.
+function BroadcastLangByCode(code as String) as Dynamic
     for each l in BroadcastLanguages()
-        if l.code = code then return l
+        if l.code <> "any" and (l.code = code or l.iso3 = code) then return l
     end for
-    return { code: "any", iso3: "", radio: "", label: "Any" }
+    return invalid
 end function
 
 function BroadcastLangLabel(code as String) as String
     if code = "" or code = "any" then return Loc("Any")
-    return BroadcastLangInfo(code).label
+    return Loc(BroadcastLangInfo(code).label)
 end function

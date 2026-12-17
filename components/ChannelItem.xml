@@ -3,37 +3,39 @@
     <interface>
         <field id="itemContent" type="node" onChange="onContent" />
         <field id="itemHasFocus" type="boolean" onChange="onFocus" />
-        <field id="focusPercent" type="float" onChange="onFocus" />
     </interface>
     <children>
-        <Poster id="bg" width="840" height="90" uri="pkg:/images/ui/card_idle.9.png" />
+        <Poster id="bg" width="880" height="98" uri="pkg:/images/ui/card_idle.9.png" />
 
-        <Label id="numLabel" translation="[10, 30]" width="50" height="30"
-               horizAlign="right" color="0x7D8B9FFF" font="font:SmallestBoldSystemFont" />
+        <Label id="numLabel" translation="[2, 33]" width="66" height="34"
+               horizAlign="right" color="0x7D8B9FFF" font="font:SmallBoldSystemFont" />
 
         <!-- Channel logo tile (light slate for logos, dark card for country / add rows) -->
-        <Poster id="logoTile" translation="[76, 14]" width="104" height="62"
+        <Poster id="logoTile" translation="[76, 15]" width="118" height="70"
                 uri="pkg:/images/ui/logo_tile.9.png" />
-        <Label id="logoFallback" translation="[76, 26]" width="104" height="38"
+        <Label id="logoFallback" translation="[76, 31]" width="118" height="38"
                horizAlign="center" color="0x1E293BFF" font="font:SmallBoldSystemFont" />
-        <Poster id="logoImg" translation="[84, 19]" width="88" height="52"
-                loadWidth="176" loadHeight="104" loadDisplayMode="scaleToFit" />
+        <Poster id="logoImg" translation="[85, 21]" width="100" height="58"
+                loadWidth="200" loadHeight="116" loadDisplayMode="scaleToFit" />
 
         <!-- Special row icon (Country / Add a channel) -->
-        <Poster id="specialIcon" translation="[26, 25]" width="40" height="40"
+        <Poster id="specialIcon" translation="[26, 28]" width="44" height="44"
                 loadDisplayMode="scaleToFit" visible="false" />
 
-        <Label id="playMark" translation="[200, 17]" width="24" height="30"
-               text=">" color="0x60A5FAFF" font="font:SmallBoldSystemFont" visible="false" />
-        <Label id="nameLabel" translation="[200, 15]" width="576" height="34"
-               color="0xF1F5F9FF" font="font:SmallBoldSystemFont" />
-        <Label id="metaLabel" translation="[200, 51]" width="576" height="24"
-               color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+        <Label id="nameLabel" translation="[214, 12]" width="600" height="42"
+               color="0xF1F5F9FF" font="font:MediumBoldSystemFont" />
+        <Poster id="flagImg" translation="[214, 62]" width="32" height="24" visible="false" />
+        <Label id="metaLabel" translation="[214, 58]" width="600" height="32"
+               color="0x8B9BB2FF">
+            <Font role="font" uri="font:SystemFontFile" size="30" />
+        </Label>
 
-        <Poster id="favIcon" translation="[790, 31]" width="28" height="28"
+        <Poster id="favIcon" translation="[828, 34]" width="32" height="32"
                 uri="pkg:/images/ui/ic_star_gold.png" visible="false" />
-        <Poster id="chevronIcon" translation="[790, 29]" width="30" height="30"
+        <Poster id="chevronIcon" translation="[828, 33]" width="34" height="34"
                 uri="pkg:/images/ui/ic_chevron.png" visible="false" />
     </children>
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ItemBase.brs" />
     <script type="text/brightscript" uri="pkg:/components/ChannelItem.brs" />
 </component>

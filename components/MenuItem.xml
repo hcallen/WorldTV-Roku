@@ -4,16 +4,17 @@
         <field id="itemContent" type="node" onChange="onContent" />
         <field id="itemHasFocus" type="boolean" onChange="onFocus" />
         <field id="listHasFocus" type="boolean" onChange="onFocus" />
-        <field id="focusPercent" type="float" onChange="onFocus" />
     </interface>
     <children>
-        <Poster id="bg" width="380" height="54" visible="false" />
-        <Poster id="icon" translation="[18, 14]" width="26" height="26"
+        <Poster id="bg" width="440" height="70" visible="false" />
+        <Poster id="icon" translation="[20, 19]" width="32" height="32"
                 loadDisplayMode="scaleToFit" visible="false" />
-        <Label id="titleLabel" translation="[56, 13]" width="266" height="30"
-               color="0xE6EDF3FF" font="font:SmallBoldSystemFont" />
-        <Label id="countLabel" translation="[316, 15]" width="52" height="24"
-               horizAlign="right" color="0x7D8B9FFF" font="font:SmallestSystemFont" />
+        <Label id="titleLabel" translation="[66, 16]" width="296" height="38"
+               color="0xE6EDF3FF" font="font:MediumBoldSystemFont" />
+        <Label id="countLabel" translation="[362, 19]" width="62" height="32"
+               horizAlign="right" color="0x7D8B9FFF" font="font:SmallSystemFont" />
     </children>
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ItemBase.brs" />
     <script type="text/brightscript" uri="pkg:/components/MenuItem.brs" />
 </component>

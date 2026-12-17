@@ -6,101 +6,90 @@
 
         <!-- Browse guide UI (hidden in full screen) -->
         <Group id="browseGroup">
-            <!-- Left column: Brand + Search/Countries quick buttons + TV/Radio pill + Menu -->
+            <!-- Left column: Brand + Search button + TV/Radio pill + Menu -->
             <Group id="menuColumn">
                 <Poster id="brandIcon" translation="[48, 34]" width="44" height="44"
                         uri="pkg:/images/ui/brand_globe.png" />
                 <Label id="appTitle" translation="[104, 33]" width="210" height="48"
                        text="WorldTV" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
-                <Group id="searchBtn" translation="[318, 32]">
-                    <Poster id="searchBtnBg" width="50" height="48" uri="pkg:/images/ui/card_idle.9.png" />
-                    <Poster id="searchBtnIcon" translation="[13, 12]" width="24" height="24"
-                            uri="pkg:/images/ui/ic_search.png" />
-                </Group>
-                <Group id="globeBtn" translation="[378, 32]">
-                    <Poster id="globeBtnBg" width="50" height="48" uri="pkg:/images/ui/card_idle.9.png" />
-                    <Poster id="globeBtnIcon" translation="[13, 12]" width="24" height="24"
-                            uri="pkg:/images/ui/ic_globe.png" />
-                </Group>
 
                 <!-- Segmented TV / Radio switcher -->
                 <Group id="modeSwitch" translation="[48, 96]">
-                    <Poster width="380" height="58" uri="pkg:/images/ui/track_pill.9.png" />
+                    <Poster width="440" height="58" uri="pkg:/images/ui/track_pill.9.png" />
                     <Group id="tvBtn" translation="[5, 5]">
-                        <Poster id="tvBtnBg" width="182" height="48" uri="pkg:/images/ui/pill_blue.9.png" />
-                        <Poster id="tvBtnIcon" translation="[46, 12]" width="24" height="24"
+                        <Poster id="tvBtnBg" width="212" height="48" uri="pkg:/images/ui/pill_blue.9.png" />
+                        <Poster id="tvBtnIcon" translation="[61, 12]" width="24" height="24"
                                 uri="pkg:/images/ui/ic_tv.png" />
-                        <Label id="tvBtnLabel" translation="[80, 10]" width="74" height="30"
-                               text="TV" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+                        <Label id="tvBtnLabel" translation="[95, 8]" width="74" height="34"
+                               text="TV" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
                     </Group>
-                    <Group id="radioBtn" translation="[193, 5]">
-                        <Poster id="radioBtnBg" width="182" height="48" visible="false" />
-                        <Poster id="radioBtnIcon" translation="[34, 12]" width="24" height="24"
+                    <Group id="radioBtn" translation="[223, 5]">
+                        <Poster id="radioBtnBg" width="212" height="48" visible="false" />
+                        <Poster id="radioBtnIcon" translation="[44, 12]" width="24" height="24"
                                 uri="pkg:/images/ui/ic_radio.png" opacity="0.65" />
-                        <Label id="radioBtnLabel" translation="[68, 10]" width="96" height="30"
-                               text="Radio" color="0x94A3B8FF" font="font:SmallBoldSystemFont" />
+                        <Label id="radioBtnLabel" translation="[78, 8]" width="110" height="34"
+                               text="Radio" color="0x94A3B8FF" font="font:MediumBoldSystemFont" />
                     </Group>
                 </Group>
 
                 <MarkupList id="menuList" translation="[48, 174]"
                             itemComponentName="MenuItem"
-                            itemSize="[380, 54]"
+                            itemSize="[440, 70]"
                             itemSpacing="[0, 4]"
-                            numRows="14"
+                            numRows="11"
                             vertFocusAnimationStyle="floatingFocus"
-                            clippingRect="[0, 0, 380, 808]"
+                            clippingRect="[0, 0, 440, 808]"
                             drawFocusFeedback="false" />
             </Group>
 
             <!-- Middle column: Channel list + Country category filter chips -->
             <Group id="listColumn" translation="[56, 0]">
-                <Label id="listTitle" translation="[8, 30]" width="620" height="48"
+                <Label id="listTitle" translation="[8, 30]" width="660" height="48"
                        text="United States" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
-                <Label id="listCount" translation="[634, 42]" width="200" height="32"
+                <Label id="listCount" translation="[674, 42]" width="200" height="32"
                        horizAlign="right" text="" color="0x7D8B9FFF" font="font:SmallSystemFont" />
 
                 <!-- Filters of Search and browse -->
-                <Group id="chipBar" translation="[0, 88]" clippingRect="[0, 0, 840, 52]" visible="false">
+                <Group id="chipBar" translation="[0, 88]" clippingRect="[0, 0, 880, 52]" visible="false">
                     <Group id="chipRow" />
                 </Group>
 
                 <MarkupList id="channelList" translation="[0, 102]"
                             itemComponentName="ChannelItem"
-                            itemSize="[840, 90]"
-                            itemSpacing="[0, 10]"
+                            itemSize="[880, 98]"
+                            itemSpacing="[0, 6]"
                             numRows="9"
                             vertFocusAnimationStyle="floatingFocus"
-                            clippingRect="[0, 0, 840, 890]"
+                            clippingRect="[0, 0, 880, 930]"
                             drawFocusFeedback="false" />
-                <Label id="listStatus" translation="[20, 340]" width="800" height="120"
+                <LetterBadge id="listLetterBadge" translation="[370, 507]" visible="false" />
+                <Label id="listStatus" translation="[20, 340]" width="840" height="120"
                        horizAlign="center" wrap="true" text="Loading channels..."
                        color="0x8B9BB2FF" font="font:SmallSystemFont" visible="false" />
             </Group>
 
             <!-- Right column: Preview frame + Now playing + Remote hints -->
-            <Poster id="previewFrame" translation="[940, 48]" width="924" height="520"
+            <Poster id="previewFrame" translation="[968, 48]" width="896" height="506"
                     uri="pkg:/images/ui/preview_frame.9.png" />
 
-            <Group id="nowPanel" translation="[944, 592]">
-                <Group id="previewLiveBadge" translation="[0, 6]" visible="false">
-                    <Poster width="66" height="28" uri="pkg:/images/ui/badge_live.9.png" />
-                    <Label translation="[0, 4]" width="66" height="22" horizAlign="center"
-                           text="LIVE" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
-                </Group>
+            <Group id="nowPanel" translation="[972, 578]">
                 <Label id="nowName" translation="[0, 0]" width="920" height="54"
                        text="Nothing playing" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
+                <Poster id="nowMetaFlag" translation="[0, 58]" width="40" height="30" visible="false" />
                 <Label id="nowMeta" translation="[0, 56]" width="920" height="34"
                        text="" color="0x94A3B8FF" font="font:SmallSystemFont" />
+                <!-- The song a station is playing, when it sends one: the lines below move down for it. -->
+                <Label id="nowSong" translation="[0, 96]" width="920" height="36" visible="false"
+                       color="0x93C5FDFF" font="font:SmallBoldSystemFont" />
                 <Rectangle id="nowDivider" translation="[0, 106]" width="920" height="2" color="0x1E293BFF" />
-                <Label id="hintsLabel" translation="[0, 128]" width="920" height="280"
-                       wrap="true" color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+                <KeyHints id="listKeys" translation="[0, 128]" column="true" />
             </Group>
         </Group>
 
         <!-- Player container (moves between preview slot and full screen) -->
-        <Group id="playerBox" translation="[942, 50]">
-            <Rectangle id="playerBg" width="920" height="516" color="0x05080EFF" />
-            <Video id="videoPlayer" width="920" height="516"
+        <Group id="playerBox" translation="[970, 50]">
+            <Rectangle id="playerBg" width="892" height="502" color="0x05080EFF" />
+            <Video id="videoPlayer" width="892" height="502"
                    enableUI="false" enableTrickPlay="false" />
             <Audio id="audioPlayer" />
 
@@ -110,19 +99,25 @@
                 <Poster id="radioLogoCard" translation="[360, 158]" width="200" height="200"
                         uri="pkg:/images/ui/logo_tile_dark.9.png" />
                 <Poster id="radioLogo" translation="[384, 182]" width="152" height="152"
-                        loadDisplayMode="scaleToFit" />
+                        loadWidth="152" loadHeight="152" loadDisplayMode="scaleToFit" />
                 <Poster id="radioFallbackIcon" translation="[400, 198]" width="120" height="120"
                         uri="pkg:/images/ui/ic_radio_large.png" />
                 <Label id="radioStageName" translation="[260, 526]" width="1400" height="52"
                        horizAlign="center" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" visible="false" />
-                <Label id="radioStageMeta" translation="[260, 590]" width="1400" height="36"
-                       horizAlign="center" color="0x94A3B8FF" font="font:SmallSystemFont" visible="false" />
+                <!-- The station's details, centred, with its country's flag before them. -->
+                <LayoutGroup id="radioStageMetaRow" translation="[960, 608]" layoutDirection="horiz"
+                             horizAlignment="center" vertAlignment="center" itemSpacings="[12]" visible="false">
+                    <Poster id="radioStageFlag" width="40" height="30" visible="false" />
+                    <Label id="radioStageMeta" height="36" vertAlign="center" color="0x94A3B8FF" font="font:SmallSystemFont" />
+                </LayoutGroup>
+                <Label id="radioStageSong" translation="[260, 596]" width="1400" height="40" visible="false"
+                       horizAlign="center" color="0x93C5FDFF" font="font:MediumBoldSystemFont" />
                 <Label id="radioStageClock" translation="[260, 650]" width="1400" height="32"
                        horizAlign="center" color="0x64748BFF" font="font:SmallestBoldSystemFont" visible="false" />
             </Group>
 
             <!-- Loading / error overlay inside playerBox -->
-            <Label id="playerStatus" translation="[40, 224]" width="840" height="80"
+            <Label id="playerStatus" translation="[40, 214]" width="840" height="100"
                    horizAlign="center" vertAlign="center" wrap="true"
                    text="Pick a channel to start watching" color="0x94A3B8FF" font="font:SmallSystemFont" />
         </Group>
@@ -130,17 +125,21 @@
         <!-- Full-screen info bar (smooth bottom fade scrim) -->
         <Group id="infoBar" translation="[0, 780]" visible="false">
             <Poster width="1920" height="300" uri="pkg:/images/ui/scrim_bottom.png" />
-            <Group id="infoLiveBadge" translation="[72, 128]">
-                <Poster width="68" height="30" uri="pkg:/images/ui/badge_live.9.png" />
-                <Label translation="[0, 5]" width="68" height="22" horizAlign="center"
-                       text="LIVE" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
-            </Group>
-            <Label id="infoName" translation="[156, 118]" width="1690" height="52"
+            <Label id="infoName" translation="[72, 118]" width="1776" height="52"
                    color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
+            <Poster id="infoMetaFlag" translation="[72, 183]" width="40" height="30" visible="false" />
             <Label id="infoMeta" translation="[72, 180]" width="1776" height="36"
                    color="0xCBD5E1FF" font="font:SmallSystemFont" />
-            <Label id="infoHint" translation="[72, 230]" width="1776" height="32"
-                   color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+            <KeyHints id="infoKeys" translation="[72, 248]" />
+        </Group>
+
+        <!-- Stream health: playback readings in full screen, top right (Options turns them on) -->
+        <Group id="healthTile" visible="false">
+            <Poster id="healthBg" uri="pkg:/images/ui/drawer_panel.9.png" opacity="0.9" />
+            <Label id="healthTitle" translation="[28, 22]" height="40" color="0xF8FAFCFF" font="font:SmallBoldSystemFont" />
+            <Label id="healthState" height="40" font="font:SmallBoldSystemFont" />
+            <LayoutGroup id="healthNames" translation="[28, 72]" />
+            <LayoutGroup id="healthValues" />
         </Group>
 
         <!-- * / Hold OK Options floating drawer -->
@@ -151,8 +150,8 @@
             <Label id="optionsTitle" translation="[1196, 88]" width="640" height="50"
                    text="Options" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
             <Label id="optionsHint" translation="[1196, 144]" width="640" height="30"
-                   text="OK  choose   ·   LEFT or BACK  close"
                    color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+            <KeyHints id="optionsKeys" translation="[1196, 160]" />
             <MarkupList id="optionsList" translation="[1186, 198]"
                         itemComponentName="OptionItem"
                         itemSize="[660, 88]"
@@ -170,14 +169,7 @@
                     uri="pkg:/images/ui/ic_globe.png" />
             <Label id="countryOverlayTitle" translation="[576, 42]" width="680" height="52"
                    text="Countries" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
-            <Label id="countryOverlaySub" translation="[520, 100]" width="740" height="30"
-                   text="LEFT / RIGHT  jump by letter   ·   OK  select   ·   BACK  close"
-                   color="0x8B9BB2FF" font="font:SmallestSystemFont" />
-            <Group id="countryLetterBadge" translation="[1320, 46]">
-                <Poster width="80" height="62" uri="pkg:/images/ui/pill_blue.9.png" />
-                <Label id="countryLetterLabel" translation="[0, 11]" width="80" height="40"
-                       horizAlign="center" text="A" color="0xFFFFFFFF" font="font:LargeBoldSystemFont" />
-            </Group>
+            <KeyHints id="pickerKeys" translation="[520, 116]" />
             <MarkupList id="countryPickerList" translation="[520, 148]"
                         itemComponentName="CountryItem"
                         itemSize="[880, 74]"
@@ -186,6 +178,7 @@
                         vertFocusAnimationStyle="floatingFocus"
                         clippingRect="[0, 0, 880, 830]"
                         drawFocusFeedback="false" />
+            <LetterBadge id="countryLetterBadge" translation="[890, 503]" visible="false" />
         </Group>
 
         <!-- Stats overlay -->
@@ -195,46 +188,24 @@
                     uri="pkg:/images/ui/ic_stats.png" />
             <Label id="statsTitle" translation="[574, 42]" width="720" height="52"
                    text="Stats" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
-            <Label id="statsHint" translation="[520, 100]" width="880" height="30"
-                   text="OK on a channel or station to play   ·   BACK to close"
-                   color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+            <KeyHints id="statsKeys" translation="[520, 116]" />
 
             <!-- Summary KPI cards -->
             <Group translation="[520, 148]">
-                <Poster width="280" height="124" uri="pkg:/images/ui/card_idle.9.png" />
-                <Label id="statTimeHdr" translation="[22, 18]" width="236" height="24" text="TIME TUNED IN"
-                       color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
-                <Label id="statTimeVal" translation="[22, 46]" width="236" height="40" text="0 min"
-                       color="0xF8FAFCFF" font="font:MediumBoldSystemFont" />
-                <Label id="statSplitVal" translation="[22, 88]" width="236" height="24" text="TV 0m · Radio 0m"
-                       color="0x60A5FAFF" font="font:SmallestSystemFont" />
-
-                <Poster translation="[300, 0]" width="280" height="124" uri="pkg:/images/ui/card_idle.9.png" />
-                <Label id="statCountriesHdr" translation="[322, 18]" width="236" height="24" text="COUNTRIES"
-                       color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
-                <Label id="statCountriesVal" translation="[322, 46]" width="236" height="40" text="0"
-                       color="0xF8FAFCFF" font="font:MediumBoldSystemFont" />
-                <Label id="statCountriesSub" translation="[322, 88]" width="236" height="24" text="Watch channels worldwide"
-                       color="0x8B9BB2FF" font="font:SmallestSystemFont" />
-
-                <Poster translation="[600, 0]" width="280" height="124" uri="pkg:/images/ui/card_idle.9.png" />
-                <Label id="statSavedHdr" translation="[622, 18]" width="236" height="24" text="SAVED"
-                       color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
-                <Label id="statSavedVal" translation="[622, 46]" width="236" height="40" text="0 favorites"
-                       color="0xF8FAFCFF" font="font:MediumBoldSystemFont" />
-                <Label id="statSavedSub" translation="[622, 88]" width="236" height="24" text="0 custom links"
-                       color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+                <StatCard id="statTime" subColor="0x60A5FAFF" />
+                <StatCard id="statCountries" translation="[300, 0]" />
+                <StatCard id="statSaved" translation="[600, 0]" />
             </Group>
 
             <Label id="statMostPlayedHdr" translation="[526, 298]" width="840" height="28"
                    text="YOUR MOST PLAYED" color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
-            <MarkupList id="statsList" translation="[540, 336]"
+            <MarkupList id="statsList" translation="[520, 336]"
                         itemComponentName="ChannelItem"
-                        itemSize="[840, 90]"
-                        itemSpacing="[0, 10]"
+                        itemSize="[880, 98]"
+                        itemSpacing="[0, 6]"
                         numRows="6"
                         vertFocusAnimationStyle="floatingFocus"
-                        clippingRect="[0, 0, 840, 590]"
+                        clippingRect="[0, 0, 880, 618]"
                         drawFocusFeedback="false" />
             <Label id="statsEmpty" translation="[520, 440]" width="880" height="80"
                    horizAlign="center" text="Play some channels or radio stations to see your stats here."
@@ -248,9 +219,7 @@
                     uri="pkg:/images/ui/ic_settings.png" />
             <Label id="settingsTitle" translation="[304, 54]" width="380" height="52"
                    text="Settings" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" />
-            <Label id="settingsHint" translation="[250, 1000]" width="1400" height="30"
-                   text="OK  choose   ·   LEFT or BACK  go back"
-                   color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+            <KeyHints id="settingsKeys" translation="[250, 1016]" />
             <MarkupList id="settingsNav" translation="[250, 130]"
                         itemComponentName="MenuItem"
                         itemSize="[380, 54]"
@@ -282,18 +251,27 @@
 
         <!-- Timers & focus target -->
         <Group id="fsFocus" focusable="true" />
+        <!-- Takes the remote's keys while a held UP or DOWN steps a list by letter. -->
+        <Group id="holdKeys" focusable="true" />
         <Timer id="holdOkTimer" duration="0.5" repeat="false" />
         <Timer id="infoTimer" duration="5" repeat="false" />
         <Timer id="toastTimer" duration="2.4" repeat="false" />
         <Timer id="sleepTimer" duration="15" repeat="true" />
-        <Timer id="clockTimer" duration="30" repeat="true" />
+        <Timer id="clockTimer" duration="60" repeat="false" />
+        <Timer id="healthTimer" duration="1" repeat="true" />
+        <Timer id="songTimer" duration="30" repeat="true" />
+        <Timer id="saveTimer" duration="4" repeat="false" />
         <Timer id="watchTimer" duration="60" repeat="true" />
         <Timer id="loadTimer" duration="15" repeat="false" />
+        <Timer id="freezeTimer" duration="2" repeat="true" />
+        <Timer id="letterTimer" duration="0.8" />
+        <Timer id="holdTimer" duration="0.25" repeat="true" />
     </children>
 
     <script type="text/brightscript" uri="pkg:/source/storage.brs" />
     <script type="text/brightscript" uri="pkg:/source/countries.brs" />
     <script type="text/brightscript" uri="pkg:/source/i18n_data.brs" />
     <script type="text/brightscript" uri="pkg:/source/i18n.brs" />
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
 </component>
