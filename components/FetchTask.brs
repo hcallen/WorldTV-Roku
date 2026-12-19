@@ -131,13 +131,13 @@ function ChannelList(url as String, country as String, keepRaw as Boolean) as Dy
     text = CacheRead(key, ChannelListAge(), m.top.newerThan)
     if text <> ""
         rows = ParseJson(text)
-        if type(rows) = "roArray" then return rows
+        if type(rows) = "roArray" and rows.Count() > 0 then return rows
     end if
     if keepRaw then body = CachedGet(url, ChannelListAge(), false) else body = HttpGet(url)
     if body = "" then return invalid
     rows = ParseM3u(body, country)
     body = ""
-    if taskStopped() then return invalid
+    if taskStopped() or rows.Count() = 0 then return invalid
     ' Folded first: the sort reads searchName. In order here, the scene's own A-Z sort finds nothing to do.
     FoldNames(rows)
     rows = SortedByName(rows, "name")
@@ -162,7 +162,7 @@ sub fill(res as Object, body as String, parser as String, arg as String, errMsg 
         return
     end if
     if parser = "levels"
-        res.ok = true
+        res.ok = Instr(1, body, "#EXTM3U") > 0
         res.items = StreamLevels(body)
         return
     end if
@@ -257,19 +257,21 @@ function AwaitTransfer(xfer as Object, ms as Integer) as Dynamic
     return invalid
 end function
 
-' The title (StreamTitle) an Icecast or Shoutcast station sends between the sound when asked (Icy-MetaData),
-' read from about 80 KB of its stream. The Roku hands over no part of an endless download, so the stream is read
-' over a plain connection (http, also tried for https links: most of those servers answer both), following one
-' redirect; failing that, servers that honour a range send their first 64 KB. "" when it sends none.
+' Icecast and Shoutcast can interleave the song title with the audio when asked (Icy-MetaData).
+' Only HTTP streams can use a plain socket. Keep HTTPS requests, including redirects, on TLS.
 function StreamSongTitle(url as String, headers as Object) as String
     link = url
     for hop = 1 to 2
-        got = SocketGet(link, headers, 80000)
+        u = UrlParts(link)
+        if u = invalid then return ""
+        if u.secure then exit for
+        got = SocketGet(u, headers, 80000)
         if got = invalid then exit for
-        if got.location = "" then return IcyTitle(got.bytes)
+        if got.location = "" then return got.title
         link = got.location
     end for
-    return IcyTitle(RangeGet(url, headers))
+    if UrlParts(link) = invalid then return ""
+    return IcyTitle(RangeGet(link, headers))
 end function
 
 ' Scheme, host, port and path of a link; invalid when it isn't http(s).
@@ -337,15 +339,9 @@ function ReplyHead(bytes as Object) as Object
     return out
 end function
 
-' Reads up to limit bytes of a link over a plain connection: { bytes, location } (location set for a redirect);
-' invalid when it can't be read so. An https link is asked on port 80 unless it names another port.
-function SocketGet(url as String, headers as Object, limit as Integer) as Dynamic
-    u = UrlParts(url)
-    if u = invalid or taskStopped() then return invalid
-    if u.secure
-        if u.port <> 443 then return invalid
-        u.port = 80
-    end if
+' Stop at the first complete title, redirect or refusal.
+function SocketGet(u as Object, headers as Object, limit as Integer) as Dynamic
+    if u.secure or taskStopped() then return invalid
     addr = CreateObject("roSocketAddress")
     addr.SetHostName(u.host)
     addr.SetPort(u.port)
@@ -368,6 +364,9 @@ function SocketGet(url as String, headers as Object, limit as Integer) as Dynami
     bytes = CreateObject("roByteArray")
     bytes[limit - 1] = 0
     got = 0
+    head = invalid
+    scan = { at: 0, done: false }
+    title = ""
     clock.Mark()
     while got < limit and clock.TotalMilliseconds() < 6000 and not taskStopped()
         ' The event wakes it early; without one the socket is checked anyway.
@@ -377,16 +376,28 @@ function SocketGet(url as String, headers as Object, limit as Integer) as Dynami
             if want > 16384 then want = 16384
             n = sock.Receive(bytes, got, want)
             if n <= 0 then exit while
+            previous = got
             got = got + n
+            if head = invalid
+                for i = iifInt(previous > 3, previous, 3) to got - 1
+                    if bytes[i] = 10 and bytes[i-1] = 13 and bytes[i-2] = 10 and bytes[i-3] = 13
+                        head = ReplyHead(bytes)
+                        scan.at = i + 1
+                        exit for
+                    end if
+                end for
+                if head = invalid and got >= 4096 then exit while
+            end if
+            if head <> invalid
+                if not head.ok then exit while
+                title = IcyTitle(bytes, scan, got)
+                if scan.done then exit while
+            end if
         end if
     end while
     sock.Close()
-    if got = 0 then return invalid
-    ' What wasn't filled stays zero: the title search stops at a zero anyway.
-    head = ReplyHead(bytes)
-    if head.location <> "" then return { bytes: bytes, location: head.location }
-    if not head.ok then return invalid
-    return { bytes: bytes, location: "" }
+    if head = invalid or (not head.ok and head.location = "") then return invalid
+    return { title: title, location: head.location }
 end function
 
 ' The first 64 KB of a stream from a server that honours a range (the transfer then ends); nothing from one
@@ -409,11 +420,12 @@ end function
 
 ' The text after the first StreamTitle=' up to its closing "';" in a stream's bytes (a byte array, or an array of
 ' numbers in the tests).
-function IcyTitle(bytes as Object) as String
+function IcyTitle(bytes as Object, scan = invalid as Dynamic, n = -1 as Integer) as String
     key = [83, 116, 114, 101, 97, 109, 84, 105, 116, 108, 101, 61, 39]
-    n = bytes.Count()
+    if n < 0 then n = bytes.Count()
     last = n - key.Count()
     i = 0
+    if scan <> invalid then i = scan.at
     while i < last
         if bytes[i] = 83
             j = 1
@@ -426,11 +438,19 @@ function IcyTitle(bytes as Object) as String
                 while k < n and bytes[k] <> 0 and not (bytes[k] = 39 and k + 1 < n and bytes[k + 1] = 59)
                     k = k + 1
                 end while
+                if scan <> invalid
+                    if k = n or (bytes[k] = 39 and k + 1 = n)
+                        scan.at = i
+                        return ""
+                    end if
+                    scan.done = true
+                end if
                 return SongText(Utf8Text(bytes, first, k))
             end if
         end if
         i = i + 1
     end while
+    if scan <> invalid then scan.at = i
     return ""
 end function
 
@@ -502,7 +522,7 @@ function RadioGet(path as String) as String
     for i = 0 to hosts.Count() - 1
         body = HttpGet(hosts[i] + path, iifInt(i < hosts.Count() - 1, 6, 12))
         if taskStopped() then return body
-        if body <> ""
+        if ValidDirectory(path, body)
             if hosts[i] <> last then WriteAsciiFile(file, hosts[i])
             return body
         end if
@@ -834,41 +854,40 @@ end function
 ' The country codes that have a playlist, from the site's file list ("us.m3u"...); invalid when unknown.
 function PlaylistCodes(body as String) as Dynamic
     if body = "" then return invalid
-    listing = ParseJson(body)
+    listing = DirectoryJson(body)
     if type(listing) <> "roAssociativeArray" or type(listing.tree) <> "roArray" then return invalid
+    if m.directoryTree.codes <> invalid then return m.directoryTree.codes
     codes = NewKeySet()
     for each f in listing.tree
-        if type(f) = "roAssociativeArray" and f.path <> invalid and Len(f.path) = 6 and Right(f.path, 4) = ".m3u"
+        if type(f) = "roAssociativeArray" and IsStr(f.path) and Len(f.path) = 6 and Right(f.path, 4) = ".m3u"
             codes[UCase(Left(f.path, 2))] = true
         end if
     end for
     if codes.Count() = 0 then return invalid
     if codes.DoesExist("UK") then codes["GB"] = true
+    m.directoryTree.codes = codes
     return codes
 end function
 
 ' TV countries (only those with channels when withChannels is known) or radio countries with stations, A-Z.
 ' The countries to list. names (when given) gets every country's name by code, listed or not.
 function ParseCountries(body as String, radio as Boolean, withChannels = invalid as Dynamic, names = invalid as Dynamic) as Object
-    arr = ParseJson(body)
+    arr = DirectoryJson(body)
     if type(arr) <> "roArray" then return invalid
     codeKey = "code"
     if radio then codeKey = "iso_3166_1"
     out = []
     for each c in arr
-        if type(c) = "roAssociativeArray" and c[codeKey] <> invalid and c.name <> invalid
+        if type(c) = "roAssociativeArray" and IsStr(c[codeKey]) and IsStr(c.name)
             if Len(c[codeKey]) = 2 and c.name <> ""
                 code = UCase(c[codeKey])
                 if names <> invalid then names[code] = c.name
                 if radio
-                    if c.stationcount <> invalid
-                        if c.stationcount > 0 then out.Push({ code: code, name: c.name })
-                    end if
-                else if withChannels = invalid
-                    out.Push({ code: code, name: c.name })
-                else if withChannels.DoesExist(code)
-                    out.Push({ code: code, name: c.name })
+                    include = positiveCount(c.stationcount)
+                else
+                    include = withChannels = invalid or withChannels.DoesExist(code)
                 end if
+                if include then out.Push({ code: code, name: c.name })
             end if
         end if
     end for
@@ -888,7 +907,7 @@ end function
 function ParseRadioStations(body as String) as Object
     out = []
     seen = NewKeySet()
-    arr = ParseJson(body)
+    arr = DirectoryJson(body)
     if type(arr) <> "roArray" then return out
     for each s in arr
         station = RadioStation(s, seen)
@@ -928,7 +947,7 @@ function RadioStation(s as Object, seen as Object) as Object
     end if
     genreTag = ""
     tags = ""
-    if hasText(s.tags)
+    if IsStr(s.tags) and s.tags <> ""
         tags = LCase(s.tags)
         tArr = s.tags.Split(",")
         tOut = []
@@ -942,7 +961,7 @@ function RadioStation(s as Object, seen as Object) as Object
         end if
     end if
     codecName = UCase(fieldText(s, "codec").Trim())
-    if s.bitrate <> invalid and (type(s.bitrate) = "roInt" or type(s.bitrate) = "Integer") and s.bitrate > 0
+    if positiveCount(s.bitrate)
         codecPrefix = ""
         if codecName <> "" then codecPrefix = codecName + " "
         metaParts.Push(codecPrefix + s.bitrate.ToStr() + " kbps")
@@ -992,10 +1011,54 @@ function ChannelListAge() as Integer
     return 12 * 3600
 end function
 
+' Reuse the validated JSON when parsing this task's directory. The TV country task also reads a tree.
+function DirectoryJson(body as String) as Dynamic
+    slot = "directoryRows"
+    if Left(body.Trim(), 1) = "{" then slot = "directoryTree"
+    last = m[slot]
+    if last <> invalid and last.body = body then return last.data
+    data = ParseJson(body)
+    m[slot] = { body: body, data: data }
+    return data
+end function
+
+function positiveCount(value as Dynamic) as Boolean
+    t = type(value)
+    return (t = "Integer" or t = "roInt" or t = "LongInteger" or t = "roLongInteger") and value > 0
+end function
+
+function ValidDirectory(target as String, body as String) as Boolean
+    if body = "" then return false
+    if Right(target, 4) = ".m3u" then return Instr(1, body, "#EXTINF:") > 0 and (Instr(1, body, Chr(10) + "https://") > 0 or Instr(1, body, Chr(10) + "http://") > 0)
+    if Instr(1, target, "/git/trees/") > 0 then return Left(body.Trim(), 1) = "{" and PlaylistCodes(body) <> invalid
+    if Left(body.Trim(), 1) <> "[" then return false
+    rows = DirectoryJson(body)
+    if type(rows) <> "roArray" then return false
+    stations = Instr(1, target, "/stations/") > 0
+    if rows.Count() = 0 then return stations
+    for each row in rows
+        if type(row) = "roAssociativeArray" and fieldText(row, "name").Trim() <> ""
+            if stations
+                if fieldText(row, "url") <> "" or fieldText(row, "url_resolved") <> "" then return true
+            else if Left(target, 6) = "/json/"
+                if Len(fieldText(row, "iso_3166_1")) = 2 and positiveCount(row.stationcount) then return true
+            else if Len(fieldText(row, "code")) = 2
+                return true
+            end if
+        end if
+    end for
+    return false
+end function
+
 function CachedGet(target as String, maxAge as Integer, radio as Boolean) as String
     body = CacheRead(target, maxAge, m.top.newerThan)
-    if body <> "" then return body
-    if radio then body = RadioGet(target) else body = HttpGet(target)
+    if ValidDirectory(target, body) then return body
+    if radio
+        body = RadioGet(target)
+    else
+        body = HttpGet(target)
+        if taskStopped() or not ValidDirectory(target, body) then return ""
+    end if
     if body <> "" and not taskStopped() then CacheWrite(target, body)
     return body
 end function

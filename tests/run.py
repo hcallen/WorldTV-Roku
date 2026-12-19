@@ -187,9 +187,14 @@ def check_translations():
 
 
 check_translations()
+# The off-device player is stubbed. Check its layout call sites in the real scene.
+assert "updateRadioStage()" not in body_of(scene, "startCurrentStream"), "a retry must not lay out the same radio stage"
+assert "updateRadioStage()" in body_of(scene, "playChannel"), "a new tune must refresh the radio stage"
 storage = (root / "source/storage.brs").read_text() + "\n" + (root / "source/util.brs").read_text() + "\n" + catalog
 storage = storage.replace('CreateObject("roRegistrySection", "WorldTV")', 'm.registry')
 functions = [
+    "recordElapsedTime", "scheduleWatchMinute", "updateRadioClock", "resetWatchTime", "trackWatch", "onWatchTick", "clearData", "resetPlaylistLinks", "rememberPlaylist",
+    "restartVideo", "renderDirectoryResults", "onCountryPickerSelected",
     "cancelRandom", "cancelListFetch", "stopTask", "acceptResult", "cacheable",
     "triggerRandom", "playRandomFromList", "handlePlayerState",
     "savedOk", "markerFlags", "refreshMarker", "refreshPlayingMarker", "onSleepTick",
@@ -203,7 +208,7 @@ functions = [
     "overlayOpen", "focusLoadedItems", "mergeByUrl", "keepHighlight", "ensureTvLangIndex", "customLink", "reapplyCurrentListSettings", "queueSave", "flushSaves", "autoSaved", "saveWatchTime", "clockText", "genreWords", "todaysCopy", "applyTimerSetting", "resetTvLangIndex", "clearFilters",
     "onChannelSelected", "exitFullscreen"
 ]
-fetch_functions = ["executeFetch", "RequestHeaders", "fill", "PlaylistCodes", "StreamLevels", "levelAttr", "PlaylistStream", "JoinStreams", "taskStopped", "RadioGet", "ExtractAttr", "ParseM3uUrls", "GroupList", "IsStreamLine", "MarkedGeoBlocked", "BlankM3uEntry", "ParseM3u",
+fetch_functions = ["StreamSongTitle", "DirectoryJson", "ValidDirectory", "positiveCount", "executeFetch", "RequestHeaders", "fill", "PlaylistCodes", "StreamLevels", "levelAttr", "PlaylistStream", "JoinStreams", "taskStopped", "RadioGet", "ExtractAttr", "ParseM3uUrls", "GroupList", "IsStreamLine", "MarkedGeoBlocked", "BlankM3uEntry", "ParseM3u",
                    "ParseCountries", "ParseRelease", "ParseRadioStations", "RadioStation", "fieldText", "FoldNames",
                    "IptvUrl", "CountryListAge", "ChannelListAge", "CachedGet", "ChannelList", "QueryHeaders", "UrlParts", "SocketRequest", "ReplyHead", "IcyTitle", "Utf8Text", "SongText", "M3uName", "CacheRoot", "CacheDir", "CacheMaxFiles", "CacheName", "CacheFileTime", "CacheRead", "CacheWrite"]
 item_base = (root / "components/ItemBase.brs").read_text()
@@ -226,7 +231,8 @@ with tempfile.TemporaryDirectory() as folder:
     path = Path(folder)
     (path / "components").mkdir()
     script = path / "suite.brs"
-    script.write_text(storage + (root / "tests/check.brs").read_text() + "\n" + (root / "tests/check_fetch.brs").read_text())
+    checks = ["check", "check_fetch", "check_player", "check_browse"]
+    script.write_text(storage + "\n".join((root / f"tests/{name}.brs").read_text() for name in checks))
     result = subprocess.run([sys.argv[1] if len(sys.argv) > 1 else "brs", "-r", folder, str(script)],
                             capture_output=True, text=True)
     print(result.stdout + result.stderr)

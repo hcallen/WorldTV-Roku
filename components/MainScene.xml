@@ -261,7 +261,7 @@
         <Timer id="healthTimer" duration="1" repeat="true" />
         <Timer id="songTimer" duration="30" repeat="true" />
         <Timer id="saveTimer" duration="4" repeat="false" />
-        <Timer id="watchTimer" duration="60" repeat="true" />
+        <Timer id="watchTimer" duration="60" repeat="false" />
         <Timer id="loadTimer" duration="15" repeat="false" />
         <Timer id="freezeTimer" duration="2" repeat="true" />
         <Timer id="letterTimer" duration="0.8" />

@@ -36,11 +36,7 @@ sub Main()
     check(st[0].meta = "FI  ·  pop", "so does an old station in the stats")
 
     m.focusListWhenLoaded = false
-    m.top = { dialog: invalid }
-    m.settingsOverlay = { visible: false }
-    m.optionsOverlay = { visible: false }
-    m.statsOverlay = { visible: false }
-    m.countryOverlay = { visible: false }
+    resetTestOverlays()
     m.healthTile = { visible: false }
     m.health = newHealth()
     m.fullscreen = false
@@ -53,6 +49,9 @@ sub Main()
     m.playRecorded = false
     m.playerStatus = {}
     m.loadTimer = {}
+    m.watchTimer = {}
+    resetWatchTime()
+    m.watchDirtyMins = 0
     m.freezeTimer = { duration: 2 }
     m.waiting = false
     m.reloads = []
@@ -199,6 +198,9 @@ sub Main()
     checkSearchFilters()
     checkKeyHintsBeforeHints()
     checkFetch()
+    checkStorageFixes()
+    checkPlayerFixes()
+    checkBrowseFixes()
     print "Checks passed"
 end sub
 
@@ -531,7 +533,7 @@ sub checkStuckStream()
     check(not m.waiting, "playing ends the wait")
 end sub
 
-sub startCurrentStream()
+sub startCurrentStream(info = invalid as Dynamic)
     m.restarts = m.restarts + 1
 end sub
 
@@ -578,6 +580,7 @@ function sleepMinutesLeft() as Integer
 end function
 
 sub setListRows(countries as Object, channels as Object, showAdd as Boolean, emptyMsg as String)
+    m.showAddRow = showAdd
     m.shownCountries = countries
     m.shownChannels = channels
     m.emptyMsg = emptyMsg
@@ -2295,4 +2298,77 @@ sub checkKeyHintsBeforeHints()
     check(m.box.lines = 0, "no hints yet: no lines")
     m.top = savedTop
     m.box = savedBox
+end sub
+
+function testElapsed() as Integer
+    return m.ms
+end function
+
+sub testMark()
+    m.ms = 0
+end sub
+
+sub checkStorageFixes()
+    m.clockScheduled = true
+    m.clockTimer = { control: "start" }
+    m.radioStage = { visible: true }
+    m.radioStageClock = { visible: false, text: "unchanged" }
+    updateRadioClock()
+    check(m.clockTimer.control = "stop" and m.radioStageClock.text = "unchanged", "preview stops the hidden radio clock")
+    m.current = { isRadio: false }
+    m.radioStageClock.visible = true
+    m.clockScheduled = true
+    m.clockTimer.control = "start"
+    updateRadioStage()
+    check(not m.radioStage.visible and m.clockTimer.control = "stop", "switching to TV hides the radio stage and stops its clock")
+    oldTop = [{ key: "tv:Two.us", plays: 4 }, { key: "tv:One.us@east", plays: 3 }]
+    oldMore = [{ key: "tv:One.us@west", plays: 2 }, { key: "tv:Three.us", plays: 1 }]
+    m.registry.data["stats_v1"] = FormatJson({ top: oldTop, more: oldMore })
+    migrated = LoadStats()
+    check(migrated.top[0].key = "tv:One.us" and migrated.top[0].plays = 5 and migrated.more.Count() = 1 and migrated.more[0].key = "tv:Three.us", "old feeds across both lists count once in ranked order")
+    m.failed = NewFailed()
+    MarkFailed(m.failed, "broken", true)
+    SaveFailed(m.failed)
+    m.registry.fail = true
+    clearData("clearFailed")
+    m.registry.fail = false
+    check(m.failed.urls.DoesExist("broken") and LoadFailed().urls.DoesExist("broken"), "failed clear keeps both failure lists")
+
+    m.watchClock = invalid
+    m.watchDirtyMins = 0
+    m.stats = NewStats()
+    resetWatchTime()
+    m.current = { isRadio: false }
+    trackWatch(true)
+    check(m.watchTimer.control = "start", "watch timer starts on playback")
+    m.watchClock = { ms: 1000, TotalMilliseconds: testElapsed, Mark: testMark }
+    onWatchTick()
+    check(m.stats.tvMins = 0, "one second at the timer boundary earns no minute")
+    m.watchClock.ms = 58000
+    handlePlayerState("stopped")
+    check(m.watchTimer.control = "stop" and m.watchClock = invalid and m.stats.tvMins = 0, "stop accrues partial time and disables the timer")
+    m.current.isRadio = true
+    trackWatch(true)
+    m.watchClock = { ms: 61000, TotalMilliseconds: testElapsed, Mark: testMark }
+    trackWatch(false)
+    check(m.stats.radioMins = 1 and m.stats.tvMins = 0, "radio keeps a separate remainder")
+    m.current.isRadio = false
+    trackWatch(true)
+    check(m.watchTimer.duration = 1, "resume schedules only the second left in the minute")
+    m.watchClock = { ms: 1000, TotalMilliseconds: testElapsed, Mark: testMark }
+    onWatchTick()
+    check(m.stats.tvMins = 1 and m.watchDirtyMins = 2, "a resumed second completes the earlier 59 seconds")
+    m.watchClock.ms = 59000
+    clearData("clearStats")
+    m.watchClock.ms = m.watchClock.ms + 1000
+    trackWatch(false)
+    check(m.stats.tvMins = 0, "clearing stats during playback discards pre-clear elapsed time")
+end sub
+
+sub resetTestOverlays()
+    m.top = { dialog: invalid }
+    m.settingsOverlay = { visible: false }
+    m.optionsOverlay = { visible: false }
+    m.statsOverlay = { visible: false }
+    m.countryOverlay = { visible: false }
 end sub

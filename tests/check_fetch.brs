@@ -5,6 +5,8 @@ sub checkFetch()
     savedTop = m.top
     m.stopOnFetch = false
     m.cacheRoot = "tmp:/"
+    checkDirectoryRecovery()
+    checkTitleTransport()
     checkListCache()
     checkM3u()
     checkCountryLists()
@@ -124,6 +126,9 @@ sub checkCountryLists()
     ' Only countries with a playlist, when the site's file list is known.
     q = Chr(34)
     tree = "{" + q + "tree" + q + ":[{" + jsonPair("path", "bo.m3u") + "},{" + jsonPair("path", "uk.m3u") + "},{" + jsonPair("path", "undefined.m3u") + "}]}"
+    check(ValidDirectory("/git/trees/countries", tree), "country tree accepted")
+    ' Remove an input row after validation. Rebuilding the index would now lose Bolivia.
+    m.directoryTree.data.tree.Delete(0)
     codes = PlaylistCodes(tree)
     check(codes.Count() = 3 and codes.DoesExist("BO") and codes.DoesExist("UK") and codes.DoesExist("GB") and not codes.DoesExist("UN"), "countries with a playlist")
     check(PlaylistCodes("") = invalid and PlaylistCodes("{}") = invalid, "no file list")
@@ -173,7 +178,7 @@ sub checkRequests()
     r = fetchAs("tv_countries", "", none)
     check(not r.ok and r.error = "Couldn't load country list" and r.items.Count() = 0, "TV country list error")
     r = fetchAs("tv_countries", "", oneReply(iptv + "api/countries.json", "{}"))
-    check(not r.ok and r.error = "", "TV country list that isn't a list")
+    check(not r.ok and r.error = "Couldn't load country list", "TV country list that isn't a list")
 
     r = fetchAs("tv_country", "gb", oneReply(iptv + "iptv/countries/gb.m3u", sampleM3u()))
     check(m.fetched.Count() = 2 and m.fetched[0] = iptv + "iptv/countries/uk.m3u" and m.fetched[1] = iptv + "iptv/countries/gb.m3u", "Britain tried as uk, then gb")
@@ -368,13 +373,13 @@ end sub
 sub checkListCache()
     url = "https://iptv-org.github.io/iptv/countries/fi.m3u"
     m.top = { control: "run", newerThan: 0 }
-    m.replies = oneReply(url, "#EXTM3U list")
+    m.replies = oneReply(url, sampleM3u())
     m.fetched = []
-    check(CachedGet(url, 3600, false) = "#EXTM3U list" and m.fetched.Count() = 1, "a list not kept yet is downloaded")
-    check(CachedGet(url, 3600, false) = "#EXTM3U list" and m.fetched.Count() = 1, "the second time it comes from the cache")
-    check(CachedGet(url, 0, false) = "#EXTM3U list" and m.fetched.Count() = 2, "a list that isn't to be kept is always downloaded")
+    check(CachedGet(url, 3600, false) = sampleM3u() and m.fetched.Count() = 1, "a list not kept yet is downloaded")
+    check(CachedGet(url, 3600, false) = sampleM3u() and m.fetched.Count() = 1, "the second time it comes from the cache")
+    check(CachedGet(url, 0, false) = sampleM3u() and m.fetched.Count() = 2, "a list that isn't to be kept is always downloaded")
     m.top.newerThan = nowEpoch() + 10
-    check(CachedGet(url, 3600, false) = "#EXTM3U list" and m.fetched.Count() = 3, "after a Refresh it is downloaded again")
+    check(CachedGet(url, 3600, false) = sampleM3u() and m.fetched.Count() = 3, "after a Refresh it is downloaded again")
     m.top.newerThan = 0
 
     ' Too old: downloaded again. A list written an hour ago, allowed half an hour.
@@ -669,9 +674,9 @@ sub checkRadioHosts()
     check(m.fetched.Count() = 3, "fi1 answers third")
     m.fetched = []
     check(RadioGet(path) = "[]" and m.fetched.Count() = 1 and m.fetched[0] = "https://fi1.api.radio-browser.info" + path, "next time it is asked first")
-    m.replies = oneReply("https://de1.api.radio-browser.info" + path, "[1]")
+    m.replies = oneReply("https://de1.api.radio-browser.info" + path, stationsJson())
     m.fetched = []
-    check(RadioGet(path) = "[1]" and m.fetched.Count() = 2 and m.fetched[0] = "https://fi1.api.radio-browser.info" + path, "then the others, in their order")
+    check(RadioGet(path) = stationsJson() and m.fetched.Count() = 2 and m.fetched[0] = "https://fi1.api.radio-browser.info" + path, "then the others, in their order")
     m.fetched = []
     RadioGet(path)
     check(m.fetched.Count() = 1 and m.fetched[0] = "https://de1.api.radio-browser.info" + path, "and the one that answered then is first")
@@ -750,4 +755,56 @@ sub checkStreamHeaders()
     check(m.sentHeaders <> invalid and m.sentHeaders["Referer"] = "https://ref.example/", "a playlist link read with the stream's headers")
     fetchAs("levels", url, NewKeySet())
     check(m.sentHeaders = invalid, "no headers when the stream has none")
+end sub
+
+sub checkDirectoryRecovery()
+    badCount = FormatJson([{ name: "Sweden", iso_3166_1: "SE", stationcount: "unknown" }])
+    check(not ValidDirectory("/json/countries", badCount), "unusable country counts cannot validate a mirror")
+    station = RadioStation({ name: "Demo", url: "https://example.org", tags: 3 }, NewKeySet())
+    check(station.tags = "", "non-text station tags are ignored")
+    url = IptvUrl("iptv/countries/xx.m3u")
+    bad = "<html>Temporary failure</html>"
+    r = fetchAs("tv_country", "xx", oneReply(url, bad))
+    check(not r.ok and cacheFiles(url + "#rows1 XX") = 0, "an HTML error is not a successful empty TV list")
+    m.top.newerThan = 0
+    m.replies = oneReply(url, sampleM3u())
+    executeFetch()
+    check(m.top.result.ok and m.top.result.items.Count() = 4, "retry after a bad TV response fetches real rows")
+    path = "/json/stations/search?name=demo"
+    m.replies = oneReply("https://de1.api.radio-browser.info" + path, "[{}]")
+    m.replies["https://all.api.radio-browser.info" + path] = stationsJson()
+    CacheWrite(path, bad)
+    check(CachedGet(path, 3600, true) = stationsJson(), "bad cached data and malformed station responses fall through to a working mirror")
+    DeleteFile(CacheRoot() + "radio-host.txt")
+    for each f in ListDir(CacheDir())
+        DeleteFile(CacheDir() + f)
+    end for
+    r = fetchAs("levels", url, NewKeySet())
+    check(not r.ok, "a missing quality response can be retried")
+    r = fetchAs("levels", url, oneReply(url, "#EXTM3U" + Chr(10) + "#EXTINF:5," + Chr(10) + "seg.ts"))
+    check(r.ok and r.items.Count() = 0, "a valid media playlist needs no quality retry")
+end sub
+
+function SocketGet(u as Dynamic, headers as Dynamic, limit as Integer) as Object
+    m.plainRequests = m.plainRequests + 1
+    return { location: "https://example.org/redirect", bytes: [] }
+end function
+
+function RangeGet(url as String, headers as Dynamic) as Object
+    m.rangeUrl = url
+    return asciiBytes("StreamTitle='Demo';")
+end function
+
+sub checkTitleTransport()
+    m.plainRequests = 0
+    url = "https://example.org/station?test=1"
+    check(StreamSongTitle(url, {}) = "Demo" and m.plainRequests = 0 and m.rangeUrl = url, "HTTPS title requests never touch the plain socket")
+    check(StreamSongTitle("http://example.org/station", {}) = "Demo" and m.plainRequests = 1 and m.rangeUrl = "https://example.org/redirect", "a secure redirect switches to TLS")
+    scan = { at: 0, done: false }
+    bytes = asciiBytes("noiseStreamTitle='Demo';")
+    n = bytes.Count()
+    bytes.Append([0, 0, 0])
+    check(IcyTitle(bytes, scan, 9) = "" and not scan.done, "a partial title marker waits for more data")
+    check(IcyTitle(bytes, scan, n - 1) = "" and not scan.done, "a split terminator waits for more data")
+    check(IcyTitle(bytes, scan, n) = "Demo" and scan.done, "stop reading as soon as the complete title arrives")
 end sub

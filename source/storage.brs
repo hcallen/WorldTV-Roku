@@ -216,24 +216,31 @@ function LoadStats() as Object
         parsed.countries = cs
     end if
     parsed.top = MergeStatKeys(parsed.top)
-    parsed.more = MergeStatKeys(parsed.more)
+    parsed.more = MergeStatKeys(parsed.more, parsed.top)
+    parsed.top.SortBy("plays", "r")
     return parsed
 end function
 
 ' Stats saved per stream before channels were grouped ("tv:CBS.us@KBZK") count for the channel.
-function MergeStatKeys(list as Dynamic) as Object
+function MergeStatKeys(list as Dynamic, ranked = invalid as Dynamic) as Object
     out = []
     if type(list) <> "roArray" then return out
-    at = NewKeySet()
+    byKey = NewKeySet()
+    if ranked <> invalid
+        for each entry in ranked
+            byKey[entry.key] = entry
+        end for
+    end if
     for each t in list
         if type(t) = "roAssociativeArray" and t.key <> invalid
             if Left(t.key, 3) = "tv:" then t.key = "tv:" + FeedlessId(Mid(t.key, 4))
             if t.plays = invalid then t.plays = 0
             CountryCodeFirst(t)
-            if at.DoesExist(t.key)
-                out[at[t.key]].plays = out[at[t.key]].plays + t.plays
+            if byKey.DoesExist(t.key)
+                entry = byKey[t.key]
+                entry.plays = entry.plays + t.plays
             else
-                at[t.key] = out.Count()
+                byKey[t.key] = t
                 out.Push(t)
             end if
         end if

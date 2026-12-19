@@ -135,8 +135,7 @@ sub init()
     m.optionsFromList = invalid
     m.triedStreams = NewKeySet()
     m.playingSince = invalid
-    m.groups = invalid
-    m.playlistLinks = {}
+    resetPlaylistLinks()
     m.levels = { url: "", items: invalid }
     m.levelsTask = invalid
     m.countsTask = invalid
@@ -154,7 +153,6 @@ sub init()
     m.randomCandidates = []
     m.directoryCache = []
     m.listsNewerThan = 0
-    m.groups = invalid
     m.rowIndex = {}
     m.rowsRoot = invalid
     m.rowBlocks = []
@@ -290,13 +288,13 @@ sub init()
     m.infoTimer.observeField("fire", "onInfoTimer")
     m.toastTimer.observeField("fire", "onToastTimer")
     m.sleepTimer.observeField("fire", "onSleepTick")
-    m.clockTimer.observeField("fire", "onClockTick")
+    m.clockTimer.observeField("fire", "updateRadioClock")
     m.watchTimer.observeField("fire", "onWatchTick")
     m.loadTimer.observeField("fire", "onLoadTimeout")
     m.freezeTimer = m.top.findNode("freezeTimer")
     m.freezeTimer.observeField("fire", "onFreezeTick")
     m.saveTimer.observeField("fire", "flushSaves")
-    m.watchTimer.control = "start"
+    resetWatchTime()
     m.songTimer = m.top.findNode("songTimer")
     m.songTimer.observeField("fire", "askSong")
     m.song = { url: "", title: "" }
@@ -554,6 +552,10 @@ sub acceptResult(res as Object, cached as Boolean)
     else if req = "levels"
         if m.levelsTask = invalid or res.token <> m.levelsTask.token then return
         m.levelsTask = invalid
+        if not res.ok
+            m.levels = { url: "", items: invalid }
+            return
+        end if
         m.levels = { url: res.param, items: res.items }
         ' The options show the Quality row once the levels are known.
         if m.optionsOverlay.visible and m.optionsSub = "" and res.items.Count() > 1
@@ -570,8 +572,9 @@ sub acceptResult(res as Object, cached as Boolean)
         m.resolveTask = invalid
         info = { hls: false, url: "" }
         if res.ok and res.items.Count() > 0 then info = res.items[0]
-        m.playlistLinks[res.param] = info
-        if m.current <> invalid and m.current.url = res.param and not m.sleepEnded then startCurrentStream()
+        rememberPlaylist(res.param, info)
+        ' Even on failure try the original link once, without caching the failure or resolving recursively.
+        if m.current <> invalid and m.current.url = res.param and not m.sleepEnded then startCurrentStream(info)
         return
     else if req = "tv_lang_index"
         if res.token <> m.langToken then return
@@ -591,18 +594,17 @@ sub acceptResult(res as Object, cached as Boolean)
             if not m.radioMode and m.activeGroupType = "tv_country" and m.rawCountryItems.Count() > 0
                 reapplyCurrentCountryFilter()
             else if not m.radioMode and m.activeGroupType = "search"
-                ' Search results found before the language's addresses came: keep those in it, and the highlight.
-                ' A category search still loading merges m.searchLocalMatches in later, so filter those too.
-                m.searchLocalMatches = searchFiltered(m.searchLocalMatches, "")
-                emptyMsg = Loc("No matching channels found")
-                if m.listTask <> invalid and m.searchWaitMsg <> invalid then emptyMsg = m.searchWaitMsg
                 idx = m.channelList.itemFocused
-                setListRows(m.shownCountries, searchFiltered(m.shownChannels, ""), false, emptyMsg)
+                renderDirectoryResults()
                 keepHighlight(idx)
             end if
         else
             if not m.radioMode
                 if m.activeGroupType = "tv_country" and m.rawCountryItems.Count() > 0 then reapplyCurrentCountryFilter()
+                if m.activeGroupType = "search"
+                    m.searchLanguageFailed = true
+                    renderDirectoryResults()
+                end if
                 showToast(Loc(res.error))
             end if
         end if
@@ -627,43 +629,47 @@ sub acceptResult(res as Object, cached as Boolean)
     end if
     m.listTask = invalid
 
-    if not res.ok
-        errMsg = Loc(res.error)
-        if m.activeGroupType = "search" and (m.searchCountriesMatched.Count() + m.searchLocalMatches.Count()) > 0
-            setListRows(m.searchCountriesMatched, m.searchLocalMatches, false, "")
-            return
+    if m.activeGroupType = "search" or m.activeGroupType = "popular"
+        m.directoryResults = []
+        m.searchWaitMsg = invalid
+        if res.ok
+            m.directoryResults = res.items
+        else
+            m.searchWaitMsg = Loc(res.error)
         end if
-        setListRows([], [], false, errMsg)
+        renderDirectoryResults()
+        focusLoadedItems(m.shownChannels)
         return
     end if
-
-    if isBrowseGroup(false)
+    if not res.ok
+        setListRows([], [], false, Loc(res.error))
+    else if isBrowseGroup(false)
         m.rawCountryItems = res.items
         m.groups = invalid
         reapplyCurrentCountryFilter()
-        return
-    else
-        m.rawCountryItems = []
-        m.groups = invalid
     end if
+end sub
 
+' Retain the current response so changing filters needs neither a download nor a new search.
+sub renderDirectoryResults()
+    msg = m.searchWaitMsg
     if m.activeGroupType = "popular"
-        ' As radio-browser.info ranks them, the most listened to first, whatever the sort. It has no filters, so
-        ' the language chosen in Search & browse doesn't apply (settings like Hide streams that failed do).
-        items = filterChannels(res.items, req, false)
-        setListRows([], items, false, Loc("Couldn't load popular stations"))
-        focusLoadedItems(items)
+        ' Keep worldwide rank regardless of sort or language.
+        if msg = invalid then msg = Loc("Couldn't load popular stations")
+        setListRows([], filterChannels(m.directoryResults, "radio_popular", false), false, msg)
         return
     end if
-    if m.activeGroupType = "search"
-        items = mergeByUrl(m.searchLocalMatches, sortChannels(searchFiltered(res.items, req)))
-        setListRows(m.searchCountriesMatched, items, false, Loc("No matching channels found"))
-        if (m.searchCountriesMatched.Count() + items.Count()) > 0 and not overlayOpen()
-            focusChannelList()
+    items = []
+    if m.searchLanguageFailed = true
+        msg = Loc("Couldn't load channels for this language")
+    else
+        items = sortChannels(searchFiltered(m.searchLocalMatches, ""))
+        if m.directoryResults <> invalid and m.directoryResults.Count() > 0
+            items = mergeByUrl(items, sortChannels(searchFiltered(m.directoryResults, "")))
         end if
-        return
+        if msg = invalid then msg = Loc("No matching channels found")
     end if
-
+    setListRows(m.searchCountriesMatched, items, false, msg)
 end sub
 
 ' Something covers the lists: full screen, a panel or a keyboard.
@@ -695,18 +701,17 @@ sub focusLoadedItems(items as Object)
 end sub
 
 sub reapplyCurrentCountryFilter()
+    m.countryAllChannels = m.rawCountryItems
     pool = countryPool()
     if pool = invalid
-        m.countryAllChannels = []
         msg = Loc("Couldn't load channels for this language")
         if m.tvLangTask <> invalid then msg = Loc("Loading...")
         setListRows([], [], false, msg)
         return
     end if
-    m.countryAllChannels = sortChannels(pool)
-    items = inCategoryOnly(m.countryAllChannels, browseCategory())
+    items = sortChannels(inCategoryOnly(pool, browseCategory()))
     emptyMsg = Loc("No channels found.")
-    if m.countryAllChannels.Count() > 0
+    if pool.Count() > 0
         emptyMsg = Loc("No channels in this category.")
     else if Setting("broadcastLang") <> "any" and m.rawCountryItems.Count() > 0
         emptyMsg = Loc("No channels here in the chosen broadcast language.")
@@ -1251,6 +1256,8 @@ sub openGroup(gType as String, gId as String, title as String)
     m.randomMode = false
     m.rawCountryItems = []
     m.groups = invalid
+    m.directoryResults = invalid
+    m.searchLocalMatches = []
     m.activeGroupType = gType
     m.activeGroupKey = gType + ":" + gId
     updateMenuActiveState()
@@ -1727,15 +1734,31 @@ sub playChannel(list as Object, idx as Integer, goFullscreen as Boolean, randomP
     refreshPlayingMarker()
     if goFullscreen and not m.fullscreen
         enterFullscreen()
-    else if m.fullscreen
-        showInfoBar()
+    else
+        updateRadioStage()
+        if m.fullscreen then showInfoBar()
     end if
     ' Full screen hides the list's keys: they're set again on the way back.
     if not m.fullscreen then updateHints(iifStr(m.channelList.hasFocus(), "list", "menu"))
 end sub
 
+sub resetPlaylistLinks()
+    m.playlistLinks = NewKeySet()
+    m.playlistOrder = []
+end sub
+
+sub rememberPlaylist(link as String, info as Object)
+    if not info.hls and info.url = "" then return
+    if not m.playlistLinks.DoesExist(link)
+        if m.playlistOrder.Count() >= 32 then m.playlistLinks.Delete(m.playlistOrder.Shift())
+        m.playlistOrder.Push(link)
+    end if
+    m.playlistLinks[link] = info
+end sub
+
 ' Loads m.current in the player, the first time and after a stall.
-sub startCurrentStream()
+sub startCurrentStream(info = invalid as Dynamic)
+    trackWatch(false)
     nextCh = m.current
     showPlayerStatus(Loc("Loading..."))
     waitForStream(true)
@@ -1744,7 +1767,7 @@ sub startCurrentStream()
     link = nextCh.url
     format = ""
     if isPlaylistLink(link)
-        info = m.playlistLinks[link]
+        if info = invalid then info = m.playlistLinks[link]
         if info = invalid
             ' Nothing else plays while the link is read.
             stopPlayers()
@@ -1772,12 +1795,10 @@ sub startCurrentStream()
         m.audioPlayer.content = content
         applyPreviewAudioState()
         m.audioPlayer.control = "play"
-        updateRadioStage()
     else
         if format = "" then format = guessVideoFormat(link)
         content.streamFormat = format
         stopPlayer(m.audioPlayer)
-        m.radioStage.visible = false
         m.videoPlayer.visible = true
         ' Before the content: after it, the player fails without trying.
         m.videoPlayer.setHttpAgent(streamAgent(nextCh))
@@ -1852,7 +1873,7 @@ end sub
 
 ' How long the playing position has stood still, given the one now and the seconds since the last look.
 function frozenFor(now as Float, gap as Float) as Float
-    if now > m.frozen.pos + 0.2
+    if Abs(now - m.frozen.pos) > 0.2
         m.frozen = { pos: now, secs: 0.0 }
     else
         m.frozen.secs = m.frozen.secs + gap
@@ -1921,6 +1942,7 @@ end sub
 
 sub handlePlayerState(st as String)
     if m.sleepEnded then return
+    trackWatch(st = "playing")
     if st = "buffering"
         m.streamFailed = false
         showPlayerStatus(Loc("Loading..."))
@@ -1944,10 +1966,7 @@ sub handlePlayerState(st as String)
             m.savedPlay = m.current
             queueSave("playback")
         end if
-        if m.current.isRadio = true
-            updateRadioStage()
-            startSong()
-        end if
+        if m.current.isRadio = true then startSong()
     else if st = "error" or st = "finished"
         m.streamFailed = true
         refreshInfoKeys()
@@ -1974,15 +1993,49 @@ sub handlePlayerState(st as String)
     end if
 end sub
 
-sub onWatchTick()
-    if m.current = invalid then return
-    if activePlayer().state <> "playing" then return
-    if m.current.isRadio = true
-        m.stats.radioMins = m.stats.radioMins + 1
-    else
-        m.stats.tvMins = m.stats.tvMins + 1
+' Count elapsed playback only. Each mode keeps its fraction of a minute across tunes.
+sub resetWatchTime()
+    m.watchRemainder = { tvMins: 0, radioMins: 0 }
+    if m.watchClock <> invalid
+        m.watchClock.Mark()
+        m.watchTimer.control = "stop"
+        scheduleWatchMinute()
     end if
-    m.watchDirtyMins = m.watchDirtyMins + 1
+end sub
+
+sub trackWatch(playing as Boolean)
+    if playing = (m.watchClock <> invalid) then return
+    if playing
+        m.watchField = iifStr(m.current.isRadio = true, "radioMins", "tvMins")
+        m.watchClock = CreateObject("roTimespan")
+        scheduleWatchMinute()
+    else
+        m.watchTimer.control = "stop"
+        recordElapsedTime()
+        m.watchClock = invalid
+    end if
+end sub
+
+sub scheduleWatchMinute()
+    m.watchTimer.duration = (60000 - m.watchRemainder[m.watchField]) / 1000.0
+    m.watchTimer.control = "start"
+end sub
+
+sub onWatchTick()
+    if m.watchClock = invalid then return
+    recordElapsedTime()
+    scheduleWatchMinute()
+end sub
+
+sub recordElapsedTime()
+    field = m.watchField
+    elapsed = m.watchRemainder[field] + m.watchClock.TotalMilliseconds()
+    m.watchClock.Mark()
+    mins = Int(elapsed / 60000)
+    m.watchRemainder[field] = elapsed mod 60000
+    if mins = 0 then return
+    m.stats[field] = m.stats[field] + mins
+    m.watchDirtyMins = m.watchDirtyMins + mins
     if m.watchDirtyMins >= 5 then saveWatchTime()
 end sub
 
@@ -2094,8 +2147,10 @@ end sub
 
 sub updateRadioStage()
     if m.current = invalid or not (m.current.isRadio = true)
-        m.radioStage.visible = false
-        m.clockTimer.control = "stop"
+        if m.radioStage.visible
+            m.radioStage.visible = false
+            updateRadioClock()
+        end if
         return
     end if
     m.radioStage.visible = true
@@ -2166,18 +2221,21 @@ sub showRadioLogo()
 end sub
 
 sub updateRadioClock()
+    if m.clockScheduled = true
+        m.clockTimer.control = "stop"
+        m.clockScheduled = false
+    end if
+    if not m.radioStage.visible or not m.radioStageClock.visible then return
     dt = CreateObject("roDateTime")
     dt.ToLocalTime()
     clock = clockText(dt.GetHours(), dt.GetMinutes(), m.clock24 = true)
     leftMin = sleepMinutesLeft()
     if leftMin > 0 then clock = clock + MetaSep() + LocF("Sleep {0} min", [leftMin])
-    m.radioStageClock.text = clock
+    if m.radioStageClock.text <> clock then m.radioStageClock.text = clock
     ' Again when the minute turns, while the radio screen shows.
-    m.clockTimer.control = "stop"
-    if m.radioStage.visible
-        m.clockTimer.duration = 60 - dt.GetSeconds()
-        m.clockTimer.control = "start"
-    end if
+    m.clockTimer.duration = 60 - dt.GetSeconds()
+    m.clockTimer.control = "start"
+    m.clockScheduled = true
 end sub
 
 ' 9:05 PM, or 21:05 on a 24-hour clock.
@@ -2188,10 +2246,6 @@ function clockText(h as Integer, mn as Integer, is24 as Boolean) as String
     if h12 = 0 then h12 = 12
     return h12.ToStr() + ":" + mm + " " + Loc(iifStr(h < 12, "AM", "PM"))
 end function
-
-sub onClockTick()
-    if m.radioStage.visible then updateRadioClock()
-end sub
 
 sub applyInfoDuration()
     applyTimerSetting(m.infoTimer, "infoSecs", 3)
@@ -2388,9 +2442,19 @@ sub switchStream(at as Integer)
     m.streamFailed = false
     m.playRecorded = false
     showMetaLine(m.nowMeta, m.current)
+    restartVideo()
+    if m.fullscreen and m.infoBar.visible then showInfoBar()
+end sub
+
+' Both a stream change and a quality choice resume playback after the sleep timer.
+sub restartVideo()
+    if m.sleepEnded
+        m.sleepEnded = false
+        syncHealth()
+        refreshInfoKeys()
+    end if
     m.videoPlayer.control = "stop"
     startCurrentStream()
-    if m.fullscreen and m.infoBar.visible then showInfoBar()
 end sub
 
 ' The details under the name while playing: which stream, for a channel with several ("Stream 2 of 5  ·  East  ·  720p").
@@ -2526,6 +2590,9 @@ end sub
 
 sub runSearch(q as String)
     cancelListFetch()
+    m.focusListWhenLoaded = true
+    m.searchLanguageFailed = false
+    m.directoryResults = []
     m.searchQuery = q
     m.searchLocalMatches = []
     m.searchWaitMsg = invalid
@@ -2543,8 +2610,9 @@ sub runSearch(q as String)
 
     if m.radioMode
         ' Show matching countries immediately while radio stations load from directory
-        setListRows(m.searchCountriesMatched, [], false, Loc("Searching radio directory..."))
-        if m.searchCountriesMatched.Count() > 0 then focusChannelList()
+        m.searchWaitMsg = Loc("Searching radio directory...")
+        setListRows(m.searchCountriesMatched, [], false, m.searchWaitMsg)
+        focusLoadedItems(m.searchCountriesMatched)
         ' The directory itself keeps to the country chosen (a line apart: a search has no line breaks).
         param = q
         if browseCountry() <> "ALL" then param = q + SearchSep() + browseCountry()
@@ -2573,7 +2641,7 @@ sub runSearch(q as String)
     end for
 
     ' "": a list by language (m.browseReq) holds no other language, but favorites and Recent may.
-    matches = searchFiltered(matches, "")
+    m.searchLocalMatches = matches
 
     ' If query matches a TV category name, also fetch that iptv-org category live!
     matchedCat = ""
@@ -2585,21 +2653,16 @@ sub runSearch(q as String)
         end if
     end for
     if matchedCat <> ""
-        m.searchLocalMatches = matches
         m.searchWaitMsg = LocF("Loading {0} channels...", [matchedCat])
-        setListRows(m.searchCountriesMatched, matches, false, m.searchWaitMsg)
+        renderDirectoryResults()
         startFetch("tv_category", matchedCat)
         return
     end if
 
-    emptyMsg = LocF("No countries or channels match '{0}'.", [q])
-    if narrowed then emptyMsg = Loc("No matching channels found")
-    setListRows(m.searchCountriesMatched, sortChannels(matches), false, emptyMsg)
-    if (m.searchCountriesMatched.Count() + matches.Count()) > 0
-        focusChannelList()
-    else
-        focusBrowse()
-    end if
+    if not narrowed then m.searchWaitMsg = LocF("No countries or channels match '{0}'.", [q])
+    renderDirectoryResults()
+    focusShownList()
+    if m.focusListWhenLoaded then focusBrowse()
 end sub
 
 ' ------------------------------------------------------------------ My channels / My stations
@@ -3144,6 +3207,12 @@ sub onCountryPickerSelected()
     mode = m.countryPickerMode
     hidePicker()
     if mode = "browse" or mode = "category" or mode = "broadcastLang"
+        if isBrowseGroup(false) and listHasRows()
+            if (mode = "category" and id = browseCategory()) or (mode = "broadcastLang" and id = Setting("broadcastLang")) or (mode = "browse" and id = browseCountry())
+                focusShownList()
+                return
+            end if
+        end if
         if mode = "category"
             savedOk(SaveSetting(categoryKey(), id))
         else if mode = "broadcastLang"
@@ -3526,8 +3595,7 @@ sub onOptionSelected()
         if idx < levels.Count() and idx <> qualityIndex(levels)
             m.quality = { url: m.current.url, kbps: levels[idx].kbps }
             m.reloads = []
-            m.videoPlayer.control = "stop"
-            startCurrentStream()
+            restartVideo()
         end if
         backInOptions()
     else if m.optionsSub = "audio"
@@ -3564,8 +3632,13 @@ end sub
 ' playing, then every 30 seconds while it plays. A station that sends none isn't asked again.
 sub startSong()
     url = songUrl(m.current)
-    if url = "" or url = m.song.url then return
-    m.song = { url: url, title: "" }
+    if url = "" then return
+    if url = m.song.url
+        if m.song.suspended <> true then return
+        m.song.suspended = false
+    else
+        m.song = { url: url, title: "" }
+    end if
     askSong()
     m.songTimer.control = "start"
 end sub
@@ -3574,6 +3647,7 @@ end sub
 sub askSong()
     c = m.current
     if c = invalid or m.sleepEnded or songUrl(c) <> m.song.url or m.audioPlayer.state <> "playing"
+        m.song.suspended = true
         m.songTimer.control = "stop"
         return
     end if
@@ -3586,7 +3660,10 @@ sub onSong(res as Object)
     title = ""
     if res.ok and res.items.Count() > 0 and IsStr(res.items[0]) then title = res.items[0]
     ' Nothing the first time: the station sends no titles.
-    if title = "" and m.song.title = "" then m.songTimer.control = "stop"
+    if title = "" and m.song.title = ""
+        m.song.suspended = false
+        m.songTimer.control = "stop"
+    end if
     if title = m.song.title then return
     m.song.title = title
     showSong()
@@ -4090,7 +4167,7 @@ sub applySetting(key as String, val as String)
         ApplyMenuLanguage(val)
         refreshLocalizedUi()
         m.settingsNav.content = invalid ' its names change too
-    else if key = "hideGeo" or key = "hideFailed" or key = "sortOrder"
+    else if key = "hideGeo" or key = "hideFailed" or (key = "sortOrder" and m.activeGroupType <> "popular")
         reapplyCurrentListSettings()
     else if key = "previewSound"
         applyPreviewAudioState()
@@ -4128,11 +4205,13 @@ sub clearData(key as String)
         freshStats = NewStats()
         if not savedOk(SaveStats(freshStats)) then return
         m.stats = freshStats
+        resetWatchTime()
         m.watchDirtyMins = 0
         showToast(Loc("Stats cleared"))
     else if key = "clearFailed"
-        m.failed = NewFailed()
-        if not savedOk(SaveFailed(m.failed)) then return
+        freshFailed = NewFailed()
+        if not savedOk(SaveFailed(freshFailed)) then return
+        m.failed = freshFailed
         reapplyCurrentListSettings()
         showToast(Loc("Failed streams list cleared"))
     end if
@@ -4240,6 +4319,8 @@ sub reapplyCurrentListSettings()
         reapplyCurrentCountryFilter()
     else if m.activeGroupType = "favorites"
         showFavorites()
+    else if (m.activeGroupType = "search" or m.activeGroupType = "popular") and m.directoryResults <> invalid
+        renderDirectoryResults()
     else
         return
     end if
@@ -4299,6 +4380,7 @@ sub onSleepTick()
         m.sleepEndEpoch = 0
         cancelRandom()
         m.zapDir = 0
+        trackWatch(false)
         m.sleepEnded = true
         refreshInfoKeys()
         m.sleepTimer.control = "stop"
