@@ -1,6 +1,6 @@
 # WorldTV for Roku
 
-**Free live TV and radio from around the world, built for the Roku remote: Roku TVs and Roku streaming players.**
+**Free live TV and radio from around the world, built for the Roku remote, on Roku TVs and Roku streaming players.**
 
 > **Google TV, Android TV or Fire TV user?** There is a separate app for those at **[hcallen/WorldTV](https://github.com/hcallen/WorldTV)**.
 
@@ -12,23 +12,23 @@ WorldTV hosts no video or audio; it only plays publicly listed streams. Some cha
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with their flags, how many channels each has, and the letter U shown in the corner" width="100%"><br><b>Countries (A-Z):</b> ◀ ▶, or holding ▲ ▼, jumps from letter to letter</td>
+<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with their flags, how many channels each has, and the letter U shown in the corner" width="100%"><br><b>Countries (A-Z):</b> press ◀ ▶ or hold ▲ ▼ to jump from letter to letter</td>
 <td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br><b>Filters:</b> each choice shows how many channels it would list</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for panama with the United States chosen: one channel there" width="100%"><br><b>Search:</b> finds countries and channels, within the filters you chose</td>
+<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for Panama with the United States chosen: one channel there" width="100%"><br><b>Search:</b> finds countries and channels, within the filters you chose</td>
 <td width="50%" valign="top"><img src="docs/screenshots/favorites.jpg" alt="Favorites with five nature, travel and music channels" width="100%"><br><b>Favorites:</b> press <code>*</code> on a channel to add it</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/radio.jpg" alt="Jazz stations in the United States with their logos" width="100%"><br><b>Radio:</b> stations by country, genre and language</td>
-<td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork, the song playing and the station info" width="100%"><br>In full screen, with artwork, the song and a clock</td>
+<td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork, the song playing and the station info" width="100%"><br><b>Full-screen radio:</b> artwork, the song and a clock</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/options.jpg" alt="The options drawer over a station in full screen" width="100%"><br><b>Options:</b> hold OK in full screen</td>
 <td width="50%" valign="top"><img src="docs/screenshots/my-channels.jpg" alt="My channels with three added channels and the Add a channel row" width="100%"><br><b>My channels:</b> your own stream links</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, countries explored and most played channels" width="100%"><br><b>Stats:</b> time tuned in, countries and most played</td>
+<td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, countries explored and most-played channels" width="100%"><br><b>Stats:</b> time tuned in, countries explored and most-played channels</td>
 <td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br><b>Settings:</b> sections on the left, choices on the right</td>
 </tr>
 </table>
@@ -37,25 +37,25 @@ WorldTV hosts no video or audio; it only plays publicly listed streams. Some cha
 
 ### Watching and listening
 - **Live TV:** thousands of public channels from [iptv-org](https://github.com/iptv-org/iptv).
-- **Radio:** the most popular stations of every country from [radio-browser.info](https://www.radio-browser.info), and a search through all of them.
-- **Song titles:** the song playing, for stations that send it.
-- **Live preview:** Press OK to preview a channel or station. Press OK again or ▶ for full screen.
-- **Channel surfing:** ▲ / ▼ in full screen, skipping broken channels. The replay button goes back to the previous channel.
-- **Channels with several streams:** one row each. OK asks which stream to play, and a stream that doesn't work moves on to the next.
+- **Radio:** the most popular stations in every country from [radio-browser.info](https://www.radio-browser.info), plus a search across all of them.
+- **Song titles:** the song that's playing, on stations that send it.
+- **Live preview:** press OK to preview a channel or station. Press OK again or ▶ for full screen.
+- **Channel surfing:** press ▲ or ▼ in full screen to change channels, skipping broken ones. The replay button goes back to the previous channel.
+- **Channels with several streams:** one row each. OK asks which stream to play, and if one doesn't work, the next one plays.
 - **Quality and audio tracks:** pick them in the options drawer.
-- **Stream health:** picture size, bitrate, codecs, connection speed and time spent buffering in a corner of full screen, turned on in the options drawer.
+- **Stream health:** picture size, bitrate, codecs, connection speed and time spent buffering, shown in a corner in full screen. Turn it on in the options drawer.
 - **Automatic recovery:** stalled or frozen streams are reloaded. You choose how long to wait for one that doesn't load.
-- **Hide streams that failed:** leave out what didn't work the last time.
-- **Closed captions** can be switched on while watching or in Settings.
+- **Hide streams that failed:** leave out what didn't work last time.
+- **Closed captions:** switch them on while watching or in Settings.
 - **Sleep timer:** stops playback after 15 to 90 minutes.
 - **Start-up:** opens with the menu or with what was playing, in TV, Radio or where you left off.
 
 ### Finding things
-- **🔍 Search & browse:** by name, country, category and broadcast language; a search keeps to the filters chosen. **Clear** resets them all.
+- **🔍 Search & browse:** by name, country, category and broadcast language. A search keeps to the filters you've chosen. **Clear** resets them all.
 - **Filter counts:** every TV country, category and language, and every radio genre and language, shows how many channels or stations it would list with your other filters.
-- **🌍 Countries (A-Z)** with their flags, also beside every channel's country.
+- **🌍 Countries (A-Z):** every country with its flag, which is also shown beside each channel's country.
 - **Long lists:** hold ▲ or ▼ to jump from letter to letter in every A–Z list, filter choices included. The replay button goes back to the filters.
-- **⭐ Favorites:** keep the channels and stations you like together, or any of a channel's streams.
+- **⭐ Favorites:** keep the channels and stations you like in one place, including individual streams of a channel.
 - **🕘 Recent:** the last channels and stations you played.
 - **📈 Popular worldwide:** the stations most listened to right now.
 - **🎲 Random:** plays something from the list you're looking at.
@@ -70,7 +70,7 @@ WorldTV hosts no video or audio; it only plays publicly listed streams. Some cha
 ### Stats, languages and more
 - **📊 Stats:** TV and radio time, most-played channels and countries explored, all kept on the Roku.
 - **7 menu languages:** English, Español, Français, Deutsch, Português, Italiano and Bahasa Indonesia.
-- **Updates:** WorldTV tells you when a new version is out. You can turn the check off in **Settings → About & updates**. A Roku app can't install its own updates, so you install the new version the same way as the first.
+- **Updates:** WorldTV tells you when a new version is out. You can turn the check off in **Settings → About & updates**. A Roku app can't install its own updates, so you install the new version the same way as the first one.
 
 ## Install
 
@@ -84,7 +84,7 @@ A Roku holds one app installed this way at a time: installing WorldTV replaces a
 
 ### First: turn on developer mode
 1. On the Roku remote, press **Home** 3 times, **Up** 2 times, then **Right, Left, Right, Left, Right**.
-2. Write down the address on the screen (for example `http://192.168.1.60`).
+2. Write down the address on the screen (for example, `http://192.168.1.60`).
 3. Choose **Enable installer and restart**, accept the agreement and choose a password. The Roku restarts.
 
 ### A. With a web browser (easiest: Windows, Mac, Linux or Chromebook)
@@ -93,7 +93,7 @@ A Roku holds one app installed this way at a time: installing WorldTV replaces a
 3. Choose **Upload**, pick `WorldTV-Roku.zip`, then choose **Install** (or **Replace**). WorldTV opens on the TV.
 
 ### B. With commands
-Replace `<roku-ip>` with the Roku's address, without `http://`. You're asked for the password you chose.
+Replace `<roku-ip>` with the Roku's address, without `http://`. You'll be asked for the password you chose.
 
 **Windows 10 or newer** (PowerShell or Command Prompt):
 ```bat
@@ -113,13 +113,13 @@ WorldTV appears at the end of the Roku's Home screen. New versions install over 
 
 There is nothing to compile: the app is a ZIP of four items in this repository.
 
-**Mac or Linux**, which also installs it on your Roku:
+**Mac or Linux** (this also installs it on your Roku):
 ```sh
 cp .env.example .env   # then fill in your Roku's address and password
 ./deploy.sh
 ```
 
-**Windows 10 or newer**, then install the ZIP as above:
+**Windows 10 or newer** (then install the ZIP as above):
 ```bat
 tar -a -c -f WorldTV-Roku.zip manifest source components images
 ```
@@ -131,7 +131,7 @@ If you fork this repository, GitHub Actions publishes a release from every push 
 ## Notes
 
 - **Privacy** — WorldTV stores settings, favorites, Recent, stats and your channels on the Roku. It connects to channel directories, logo and stream providers, and GitHub for updates. Radio searches go to radio-browser.info.
-- **Country names** in English follow the data sources (for example Turkiye). Search also accepts other familiar names ("turkey", "czechia", "holland").
+- **Country names** in English follow the data sources (for example, Turkiye). Search also accepts other familiar names ("turkey", "czechia", "holland").
 - **Translations** live in [`i18n_data.brs`](source/i18n_data.brs); corrections are welcome.
 - **Lists** are kept on the Roku for 12 hours (country lists for a week), so they open quickly. **Refresh channel list** or **Refresh stations** at the bottom of the menu fetches them again, and so does **Settings → Data → Refresh lists now**.
 
