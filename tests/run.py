@@ -68,6 +68,14 @@ def check_row_lists():
     assert re.search(r'gType = "popular"\s*\n\s*startFetch\("radio_popular", ""\)', group), "Popular worldwide loads radio-browser's ranking"
     play = body_of(scene, "playChannel", "sub")
     assert "forgetSong()" in play, "a new channel takes the last station's song away"
+    # Every list gives its rows the size they draw themselves at (Settings' sections were cut off on the right).
+    every = re.findall(r'<MarkupList id="(\w+)"[^>]*?itemComponentName="(\w+)"[^>]*?itemSize="\[(\d+), (\d+)\]"[^>]*?'
+                       r'clippingRect="\[0, 0, (\d+), \d+\]"', scene_xml, re.S)
+    assert len(every) == scene_xml.count("<MarkupList "), "every list is checked"
+    for name, component, w, h, clip in every:
+        drawn = re.search(r'<Poster id="bg" width="(\d+)" height="(\d+)"', (root / f"components/{component}.xml").read_text()).groups()
+        if (w, h) != drawn or clip != w:
+            raise AssertionError(f"{name}: {component} rows are {drawn[0]}x{drawn[1]}, the list gives them {w}x{h} in {clip} wide")
     item = (root / "components/ChannelItem.xml").read_text()
     # The row that plays is shown by its card's colours, without a ">" before its name (owner, 2026-12-16).
     assert 'text="&gt;"' not in item and 'text=">"' not in item, "the playing row has no > mark"
@@ -88,6 +96,25 @@ def check_row_lists():
 
 
 check_row_lists()
+
+
+def check_radio_message():
+    """In full screen a message (Paused, Loading) fits between a station's clock, also moved down for a song title,
+    and the info at the bottom (it once covered the station's name)."""
+    def spot(node):
+        tag = re.search(rf'<\w+ id="{node}"[^>]*>', scene_xml, re.S).group(0)
+        y = int(re.search(r'translation="\[\d+, (\d+)\]"', tag).group(1))
+        h = re.search(r'height="(\d+)"', tag)
+        return y, int(h.group(1)) if h else 0
+    top = int(re.search(r"isRadio = true, (\d+), \d+\)", body_of(scene, "fullStatusTop", "function")).group(1))
+    room = int(re.search(r"placeSongLine\(m\.radioStageSong.*?, (\d+), \[", body_of(scene, "placeStageSong", "sub")).group(1))
+    clock = sum(spot("radioStageClock")) + room
+    info = spot("infoBar")[0] + spot("infoName")[0]
+    assert clock <= top and top + spot("playerStatus")[1] <= info, f"a message at {top} covers the clock (ends at {clock}) or the info (starts at {info})"
+    assert "fullStatusTop()" in body_of(scene, "enterFullscreen", "sub"), "full screen places the message there"
+
+
+check_radio_message()
 
 
 def check_task_slots():
@@ -198,13 +225,13 @@ functions = [
     "cancelRandom", "cancelListFetch", "stopTask", "acceptResult", "cacheable",
     "triggerRandom", "playRandomFromList", "handlePlayerState",
     "savedOk", "markerFlags", "refreshMarker", "refreshPlayingMarker", "onSleepTick",
-    "resetRows", "ensureRows", "fillRows", "setChannelRow", "countryRow", "showCountryNames", "onChannelFocused", "onChannelItemFocused", "refreshRowHints", "applyBrowseLayout", "streamCount", "sameChannel", "groupFor", "loadedPools", "withStream", "chosenStream", "streamIndex", "lastStreamUrl", "channelFailed", "anyStreamIn", "tryNextStream", "switchStream", "playingMeta", "streamText", "groupParts", "openOptionsPage", "startOptionsPage", "showOptionsPage", "chooseKeys", "keyHint", "showKeys", "fullscreenKeys", "refreshInfoKeys", "updateHints", "listJumps", "openStreamChoices", "audioTracks", "currentAudioIndex", "chooseAudioTrack", "backInOptions", "channelListKey", "updateCountryLetterBadge", "showJumpLetter", "newHold", "holdJump", "isCountryCode", "metaCountry", "metaFlag", "channelCountry", "searchFiltered", "inCategoryOnly", "filtersNarrow", "rowKind", "previousOfKind", "switchToPrevious", "showNothingPlaying", "searchTitle", "showsStream", "showMetaLine", "letterStep", "startLetterRun", "onHoldTick", "showRunLetter", "endLetterRun", "letterRunKey", "onPickerRowPassed", "onChannelRowPassed", "rowPassed", "pillUri", "passedRow", "onLetterTimer", "languageCounts", "openCountryPicker", "hidePicker", "filterChannels", "radioMatchesLang", "stationLangCodes", "qualityChoices", "qualityIndex", "chooseQuality", "guessVideoFormat", "onFreezeTick", "frozenFor", "reloadOrFail", "isPlaylistLink", "linkPath", "LocMeta", "onOptionSelected", "closeOptions", "addOptionRow", "placePreview", "placeChannelList", "listWidth", "updateRadioStage", "showRadioLogo", "waitForStream", "menuDefs", "customsTitle", "guessAudioFormat", "startSong", "askSong", "onSong", "forgetSong", "songUrl", "showSong", "placeSongLine", "placeStageSong", "openOptionsOn", "playsOnStart", "showBrowse", "focusShownList", "syncHealth", "newHealth", "nodeField", "sampleHealth", "healthState", "trackHealth", "healthRows", "formatName", "healthLook", "showHealth", "healthLabel", "labelRows", "focusedRowKind", "runSearch", "filterChips", "stopPlayer", "stopPlayers", "onLoadTimeout", "takeReload", "streamHeaders",
-    "browseRequest", "browseCategory", "inCategory", "reapplyCurrentCountryFilter", "countryPool", "sortChannels",
+    "resetRows", "ensureRows", "fillRows", "setChannelRow", "countryRow", "showCountryNames", "onChannelFocused", "onChannelItemFocused", "refreshRowHints", "applyBrowseLayout", "streamCount", "sameChannel", "groupFor", "loadedPools", "withStream", "chosenStream", "streamIndex", "lastStreamUrl", "channelFailed", "anyStreamIn", "tryNextStream", "switchStream", "playingMeta", "streamText", "groupParts", "openOptionsPage", "startOptionsPage", "showOptionsPage", "chooseKeys", "keyHint", "showKeys", "fullscreenKeys", "refreshInfoKeys", "updateHints", "listJumps", "openStreamChoices", "audioTracks", "currentAudioIndex", "chooseAudioTrack", "backInOptions", "channelListKey", "updateCountryLetterBadge", "showJumpLetter", "newHold", "holdJump", "isCountryCode", "metaCountry", "metaFlag", "channelCountry", "searchFiltered", "inCategoryOnly", "filtersNarrow", "rowKind", "previousOfKind", "switchToPrevious", "showNothingPlaying", "searchTitle", "showsStream", "showMetaLine", "letterStep", "startLetterRun", "onHoldTick", "showRunLetter", "endLetterRun", "letterRunKey", "onPickerRowPassed", "onChannelRowPassed", "rowPassed", "pillUri", "passedRow", "onLetterTimer", "languageCounts", "openCountryPicker", "hidePicker", "filterChannels", "radioMatchesLang", "stationLangCodes", "qualityChoices", "qualityIndex", "chooseQuality", "guessVideoFormat", "onFreezeTick", "frozenFor", "reloadOrFail", "isPlaylistLink", "linkPath", "LocMeta", "onOptionSelected", "closeOptions", "addOptionRow", "placePreview", "showPlayerStatus", "fullStatusTop", "starWorks", "onAudioState", "placeChannelList", "listWidth", "updateRadioStage", "showRadioLogo", "waitForStream", "menuDefs", "customsTitle", "guessAudioFormat", "startSong", "askSong", "onSong", "forgetSong", "songUrl", "showSong", "placeSongLine", "placeStageSong", "openOptionsOn", "playsOnStart", "showBrowse", "focusShownList", "syncHealth", "newHealth", "nodeField", "sampleHealth", "healthState", "trackHealth", "healthRows", "formatName", "healthLook", "showHealth", "healthLabel", "labelRows", "focusedRowKind", "runSearch", "filterChips", "stopPlayer", "stopPlayers", "onLoadTimeout", "takeReload", "streamHeaders",
+    "browseRequest", "browseCategory", "inCategory", "reapplyCurrentCountryFilter", "countryPool",
     "addCategoryItems", "addPickerItem", "bump", "countOf", "tvCounts", "tvCountQuery", "onTvCounts", "refreshPickerCounts", "settingsSections", "settingTitle", "settingAbout",
-    "settingValue", "settingChoices", "settingLabel", "clearCount", "sleepLabel", "updateLabel",
+    "settingValue", "settingChoices", "otherValue", "onSettingSelected", "applySetting", "settingLabel", "clearCount", "sleepLabel", "updateLabel",
     "updateAvailable", "isNewerVersion", "showPlayingRow", "shortTime", "countryName", "useShortRadioNames", "joinList",
     "categoryKey", "modeCategories", "modeCountries", "browseCountry", "setBrowseCountry", "forMode", "isBrowseGroup",
-    "allCategoriesLabel", "showFavorites", "rowsAbove", "listHasRows", "showPlayerStatus", "resetZap", "hideInfoBar", "activePlayer", "favMark", "isFavorited", "favoriteEntry", "toggleFavorite", "streamOf", "markPlaying", "retryStopped",
+    "allCategoriesLabel", "showFavorites", "rowsAbove", "listHasRows", "resetZap", "hideInfoBar", "activePlayer", "favMark", "isFavorited", "favoriteEntry", "toggleFavorite", "streamOf", "markPlaying", "retryStopped",
     "overlayOpen", "focusLoadedItems", "mergeByUrl", "keepHighlight", "ensureTvLangIndex", "customLink", "reapplyCurrentListSettings", "queueSave", "flushSaves", "autoSaved", "saveWatchTime", "clockText", "genreWords", "todaysCopy", "applyTimerSetting", "resetTvLangIndex", "clearFilters",
     "onChannelSelected", "exitFullscreen"
 ]

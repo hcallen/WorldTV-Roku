@@ -222,11 +222,11 @@
             <KeyHints id="settingsKeys" translation="[250, 1016]" />
             <MarkupList id="settingsNav" translation="[250, 130]"
                         itemComponentName="MenuItem"
-                        itemSize="[380, 54]"
+                        itemSize="[440, 70]"
                         itemSpacing="[0, 4]"
                         numRows="7"
                         vertFocusAnimationStyle="floatingFocus"
-                        clippingRect="[0, 0, 380, 420]"
+                        clippingRect="[0, 0, 440, 514]"
                         drawFocusFeedback="false" />
             <Label id="settingsSection" translation="[770, 54]" width="880" height="52"
                    text="" color="0x60A5FAFF" font="font:LargeBoldSystemFont" />

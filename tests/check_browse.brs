@@ -1,7 +1,7 @@
 sub checkBrowseFixes()
     m.fullscreen = false
     resetTestOverlays()
-    m.channelList = { itemFocused: 0 }
+    m.channelList = { itemFocused: 0, hasFocus: listUnfocused }
     m.rowsRoot = { rows: [], getChild: testGetChild }
     m.blocksLeft = 0
     m.listTitle = {}
@@ -31,7 +31,6 @@ sub checkBrowseFixes()
     SaveSetting("hideGeo", "off")
     reapplyCurrentListSettings()
     check(nameList(m.shownChannels) = "Sea", "search restores hidden country matches with no download")
-    SaveSetting("sortOrder", "az")
     m.searchLocalMatches = [{ name: "Zoo", url: "z", country: "US" }, { name: "Sea", url: "wave", country: "US" }]
     m.directoryResults = [{ name: "Beach", url: "b", country: "US" }]
     reapplyCurrentListSettings()

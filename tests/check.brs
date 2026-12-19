@@ -47,6 +47,7 @@ sub Main()
     m.recents = []
     m.sleepEnded = false
     m.playRecorded = false
+    m.radioStage = { visible: false }
     m.playerStatus = {}
     m.loadTimer = {}
     m.watchTimer = {}
@@ -176,11 +177,26 @@ sub Main()
     ' The radio page's logo: the radio icon until the logo has loaded (one that never loads left an empty card).
     m.radioLogo = { uri: "http://example.com/logo.png", loadStatus: "loading", visible: true }
     m.radioFallbackIcon = { visible: false }
+    m.radioLogoCard = {}
+    m.playerStatus = { visible: false }
+    m.fullscreen = false
     showRadioLogo()
     check(not m.radioLogo.visible and m.radioFallbackIcon.visible, "a station logo still loading: the radio icon meanwhile")
     m.radioLogo.loadStatus = "ready"
     showRadioLogo()
     check(m.radioLogo.visible and not m.radioFallbackIcon.visible, "the logo once it has loaded")
+    ' A message in the preview was drawn over the logo, where nobody could read it.
+    m.radioStage = { visible: true }
+    showPlayerStatus("Paused")
+    check(not m.radioLogo.visible and not m.radioLogoCard.visible and not m.radioFallbackIcon.visible, "a message in the preview takes the logo's place")
+    m.fullscreen = true
+    showRadioLogo()
+    check(m.radioLogo.visible and m.radioLogoCard.visible, "full screen has room for both")
+    m.fullscreen = false
+    m.playerStatus.visible = false
+    showRadioLogo()
+    check(m.radioLogo.visible and m.radioLogoCard.visible, "and the logo is back when the message goes")
+    m.radioStage = { visible: false }
     m.radioLogo.uri = ""
     showRadioLogo()
     check(not m.radioLogo.visible and m.radioFallbackIcon.visible, "no logo: the radio icon")
@@ -221,7 +237,7 @@ sub checkCache()
         acceptResult({ token: n, requestType: "tv_country", param: n.ToStr(), ok: true, items: items }, false)
     end for
     check(m.directoryCache.Count() = 3 and m.directoryCache[0].param = "5", "keep the newest lists")
-    m.channelList = { jumpToItem: -1 }
+    m.channelList = { jumpToItem: -1, hasFocus: listUnfocused }
     m.blocksLeft = 0
     m.showAddRow = false
     m.playIndex = 7
@@ -292,19 +308,15 @@ sub checkFilters(pool as Object)
     SaveSetting("radioGenre", "any")
     m.radioMode = false
 
-    m.stats = { tvMins: 0, radioMins: 0, countries: {}, top: [{ key: "tv:c", plays: 5 }], more: [{ key: "tv:b", plays: 2 }] }
-    check(Setting("sortOrder") = "az", "lists are A-Z unless another order is chosen")
-    SaveSetting("sortOrder", "played")
-    sorted = sortChannels(pool)
-    check(sorted[0].id = "c" and sorted[1].id = "b" and sorted[2].id = "a", "Most played by you starts with what is played most")
-    check(pool[0].id = "a", "sorting leaves the source alone")
-    ' Most popular of older versions is A-Z now (Popular worldwide has its own menu row).
-    SaveSetting("sortOrder", "default")
-    check(settingValue("sortOrder") = "az" and settingLabel("sortOrder") = "A-Z", "an old Most popular choice reads as A-Z")
-    names = sortChannels([{ id: "2", name: "Zebra" }, { id: "1", name: "Apple" }])
-    check(names[0].name = "Apple", "and sorts A-Z")
-    check(FormatJson(settingChoices("sortOrder")) = FormatJson([["az", "A-Z"], ["played", "Most played by you"]]), "the sort choices: A-Z, Most played by you")
-    SaveSetting("sortOrder", "az")
+    ' Lists are always A-Z, whatever plays most and whatever an older version's Sort lists was left on.
+    m.stats = { tvMins: 0, radioMins: 0, countries: {}, top: [{ key: "tv:z", plays: 5 }], more: [] }
+    m.registry.data["set_sortOrder"] = "played"
+    m.favorites = [{ id: "z", name: "Zebra", url: "z" }, { id: "a", name: "Apple", url: "a" }]
+    showFavorites()
+    check(nameList(m.shownChannels) = "Apple,Zebra", "lists are A-Z: " + nameList(m.shownChannels))
+    check(m.favorites[0].id = "z", "sorting leaves the source alone")
+    m.registry.data.Delete("set_sortOrder")
+    m.favorites = []
 end sub
 
 sub checkSettings()
@@ -344,7 +356,7 @@ sub checkSettings()
             check(choices.Count() <> 1, "choices of " + key)
         end for
     end for
-    check(rows = 20, "every setting is listed")
+    check(rows = 19, "every setting is listed")
     check(settingLabel("hideGeo") = "Off" and settingLabel("startMode") = "Where you left off  >", "setting labels")
 
     ' Opens with: the menu unless What was playing is chosen; then what was on, in its own mode or Where you left off.
@@ -358,6 +370,25 @@ sub checkSettings()
     check(playsOnStart(tvCh, "tv", false) and not playsOnStart(radioCh, "tv", false), "starting in TV plays only a TV channel")
     check(not playsOnStart(invalid, "last", false), "nothing to play the first time")
     check(settingAbout("startMode") = "The same list, channel and full screen as when you left", "and Where you left off says it comes back")
+    SaveSetting("opensWith", "menu")
+
+    ' OK on a setting of two values switches to the other one, and back (0.6.1 saved "on" and "off" for all of them).
+    m.settingsSectionIdx = 0
+    m.settingKeys = ["opensWith", "autoUpdate", "previewSound"]
+    was = ["menu", "on", "on"]
+    other = ["last", "off", "off"]
+    for i = 0 to 2
+        m.settingsList = { itemFocused: i }
+        onSettingSelected()
+        check(Setting(m.settingKeys[i]) = other[i], "OK switches " + m.settingKeys[i] + " to " + other[i] + ": " + Setting(m.settingKeys[i]))
+        onSettingSelected()
+        check(Setting(m.settingKeys[i]) = was[i], "OK again switches " + m.settingKeys[i] + " back: " + Setting(m.settingKeys[i]))
+    end for
+    SaveSetting("opensWith", "on")
+    check(settingLabel("opensWith") = "The menu", "what 0.6.1 saved shows as The menu: " + settingLabel("opensWith"))
+    m.settingsList = { itemFocused: 0 }
+    onSettingSelected()
+    check(Setting("opensWith") = "last", "and OK then chooses What was playing")
     SaveSetting("opensWith", "menu")
     SaveSetting("infoSecs", "8")
     check(settingLabel("infoSecs") = "8 s  >", "a value from an older version")
@@ -444,9 +475,7 @@ sub checkLongList()
     resetRows()
     ensureRows(0)
     check(m.rowsRoot.rows[39].title = "N40" and m.rowsRoot.rows[40].title = invalid, "a long list opens with its first block of rows only")
-    m.channelList = { currFocusRow: 30.0, hasFocus: function() as Boolean
-            return false
-        end function }
+    m.channelList = { currFocusRow: 30.0, hasFocus: listUnfocused }
     onChannelFocused()
     check(m.rowsRoot.rows[160].title = invalid, "no rows are added far from the end")
     for i = 41 to 199
@@ -607,6 +636,7 @@ sub applyPreviewAudioState()
 end sub
 
 sub focusMenuList()
+    m.focusedMenu = true
 end sub
 
 sub showUpdateNotice()
@@ -657,7 +687,7 @@ sub checkReviewFixes()
     m.showAddRow = false
     m.shownChannels = [{ id: "x", name: "X", url: "a" }, { id: "x", name: "X 1080p", url: "b" }]
     m.current = m.shownChannels[0]
-    m.channelList = { itemSelected: 1 }
+    m.channelList = { itemSelected: 1, hasFocus: listUnfocused }
     m.picked = []
     m.entered = false
     onChannelSelected()
@@ -667,10 +697,9 @@ sub checkReviewFixes()
     check(m.entered and m.picked.Count() = 1, "the stream playing opens full screen")
 
     ' A-Z ignores upper and lower case.
-    SaveSetting("sortOrder", "az")
-    sorted = sortChannels([{ name: "beta" }, { name: "Alpha" }, { name: "Zed" }])
+    sorted = SortedByName([{ name: "beta" }, { name: "Alpha" }, { name: "Zed" }], "name")
     check(sorted[0].name = "Alpha" and sorted[1].name = "beta" and sorted[2].name = "Zed", "A-Z ignores case")
-    sorted = sortChannels([{ name: "Zed" }, { name: "Éire" }, { name: "Echo", id: "1" }, { name: "echo", id: "2" }, { name: "Dart" }])
+    sorted = SortedByName([{ name: "Zed" }, { name: "Éire" }, { name: "Echo", id: "1" }, { name: "echo", id: "2" }, { name: "Dart" }], "name")
     check(nameList(sorted) = "Dart,Echo,echo,Éire,Zed", "A-Z reads accents as the letters jump does, the same names in their order: " + nameList(sorted))
 
     ' Removing a favorite keeps the highlight in place.
@@ -681,12 +710,24 @@ sub checkReviewFixes()
         m.favorites.Push({ id: i.ToStr(), name: "F", url: "f" + i.ToStr(), isRadio: false })
     end for
     m.blocksLeft = 0
-    m.channelList = { itemFocused: 9, jumpToItem: -1 }
+    m.channelList = { itemFocused: 9, jumpToItem: -1, hasFocus: listUnfocused }
     reapplyCurrentListSettings()
     check(m.channelList.jumpToItem = 8, "the highlight stays on the last row left")
-    m.channelList = { itemFocused: 4, jumpToItem: -1 }
+    m.channelList = { itemFocused: 4, jumpToItem: -1, hasFocus: listUnfocused }
     reapplyCurrentListSettings()
     check(m.channelList.jumpToItem = 4, "the highlight stays on its row")
+    ' The last favorite removed from the list: nothing there is left to highlight.
+    m.favorites = []
+    m.channelList = { itemFocused: 0, jumpToItem: -1, hasFocus: function() as Boolean
+            return true
+        end function }
+    m.focusedMenu = false
+    reapplyCurrentListSettings()
+    check(m.focusedMenu, "an emptied list gives the highlight to the menu")
+    m.channelList = { itemFocused: 0, jumpToItem: -1, hasFocus: listUnfocused }
+    m.focusedMenu = false
+    reapplyCurrentListSettings()
+    check(not m.focusedMenu, "but takes it from nothing else (Settings clearing the favorites)")
 
     ' The TV language index failing says nothing in Radio.
     m.radioMode = true
@@ -796,7 +837,7 @@ sub checkSearchFilters()
     check(m.started.Count() = 1 and m.started[0].req = "tv_lang_index" and m.started[0].param = "spa", "a search asks for the language's addresses")
     check(m.shownChannels.Count() = 5, "until they come, nothing is left out")
     m.langToken = 50
-    m.channelList = { itemFocused: 0, jumpToItem: -1 }
+    m.channelList = { itemFocused: 0, jumpToItem: -1, hasFocus: listUnfocused }
     m.rowsRoot = { rows: [], getChild: testGetChild }
     acceptResult({ token: 50, requestType: "tv_lang_index", ok: true, items: ["u1", "r1"] }, false)
     check(nameList(m.shownChannels) = "Beach TV Panama City,Panama Jazz", "when they come, the search keeps only channels in that language")
@@ -1340,7 +1381,7 @@ sub checkKeyHints()
     savedList = m.channelList
     savedCountries = m.shownCountries
     m.current = { name: "Nature", url: "https://example.org/n.m3u8" }
-    m.channelList = { itemFocused: 0 }
+    m.channelList = { itemFocused: 0, hasFocus: listUnfocused }
     m.showAddRow = true
     m.shownCountries = []
     updateHints("list")
@@ -1358,6 +1399,21 @@ sub checkKeyHints()
     m.channelList.itemFocused = 1
     onChannelItemFocused()
     check(node.hints[0].text = "Play, then full screen" and node.hints[2].text = "Add / remove favorite", "moving down to a channel shows its keys")
+    ' While a station plays the Roku takes * for its own panel: no hint for it until the sound stops.
+    savedAudio = m.audioPlayer
+    m.current = { name: "Jazz", url: "https://example.org/j.mp3", isRadio: true }
+    m.sleepEnded = true ' only the hints: handlePlayerState leaves a stopped player alone
+    for each st in ["buffering", "playing", "stopped"]
+        m.audioPlayer = { state: st }
+        onAudioState()
+        stars = 0
+        for each h in node.hints
+            if h.keys = "star" then stars = stars + 1
+        end for
+        check(stars = iifInt(st = "stopped", 1, 0), "the * hint while a station is " + st + ": " + stars.ToStr())
+    end for
+    m.sleepEnded = false
+    m.audioPlayer = savedAudio
     m.channelList = savedList
     m.shownCountries = savedCountries
     m.current = invalid
@@ -1378,7 +1434,7 @@ sub checkKeyHints()
     for each h in fullscreenKeys()
         keys.Push(h.keys)
     end for
-    check(keys.Join(",") = "hold ok or star,ok or back,left,playpause", "full screen with nothing to change to: " + keys.Join(","))
+    check(keys.Join(",") = "hold ok,ok or back,left,playpause", "full screen with nothing to change to: " + keys.Join(","))
     m.playlist.Push({ url: "b" })
     m.prevChannel = { url: "c", isRadio: true }
     m.streamFailed = true
@@ -1386,7 +1442,7 @@ sub checkKeyHints()
     for each h in fullscreenKeys()
         texts.Push(h.keys + "=" + h.text)
     end for
-    check(texts.Join(",") = "updown=Change station,hold ok or star=Options,replay=Previous,ok=Try again,back=Close,left=List,playpause=Pause", "full screen after a stream stopped: " + texts.Join(","))
+    check(texts.Join(",") = "updown=Change station,hold ok=Options,replay=Previous,ok=Try again,back=Close,left=List,playpause=Pause", "full screen after a stream stopped: " + texts.Join(","))
     ' A TV channel played before switching to Radio is no previous station: no key for it.
     m.prevChannel = { url: "c", name: "00s Replay" }
     keys = []
@@ -1778,7 +1834,7 @@ sub checkStreamPlay()
     m.shownCountries = []
     m.showAddRow = false
     m.shownChannels = [cbs]
-    m.channelList = { itemFocused: 0 }
+    m.channelList = { itemFocused: 0, hasFocus: listUnfocused }
     m.optionsOverlay.visible = false
     channelListKey("options")
     check(m.optionsOverlay.visible and m.optionsSub = "stream" and m.optionsHint.text = "Add / remove favorite", "* on a channel with several streams asks which")
@@ -1815,7 +1871,7 @@ sub checkStreamPlay()
     m.current = withStream(cbs, 3)
     m.optionsOverlay.visible = false
     m.optionsSub = ""
-    m.channelList = { itemSelected: 0 }
+    m.channelList = { itemSelected: 0, hasFocus: listUnfocused }
     m.picked = []
     m.entered = false
     onChannelSelected()
@@ -1885,7 +1941,7 @@ sub checkStreamPlay()
     m.showAddRow = false
     m.shownCountries = []
     m.shownChannels = [cbs]
-    m.channelList = { itemSelected: 0 }
+    m.channelList = { itemSelected: 0, hasFocus: listUnfocused }
     m.picked = []
     onChannelSelected()
     check(m.optionsOverlay.visible and m.optionsSub = "stream" and m.picked.Count() = 0, "OK asks which stream")
@@ -1959,15 +2015,15 @@ end sub
 
 ' REPLAY (or REWIND at the top) in a long channel list goes back to its top and the filters.
 sub checkListKeys()
-    m.channelList = { itemFocused: 900 }
+    m.channelList = { itemFocused: 900, hasFocus: listUnfocused }
     m.chipBar = { visible: true }
     m.chipsFocused = false
     check(channelListKey("replay") and m.channelList.jumpToItem = 0 and m.chipsFocused, "REPLAY goes to the top and the filters")
     m.chipsFocused = false
-    m.channelList = { itemFocused: 0 }
+    m.channelList = { itemFocused: 0, hasFocus: listUnfocused }
     check(channelListKey("rewind") and m.chipsFocused, "REWIND at the top too")
     m.chipsFocused = false
-    m.channelList = { itemFocused: 5 }
+    m.channelList = { itemFocused: 5, hasFocus: listUnfocused }
     check(not channelListKey("up") and not m.chipsFocused, "UP inside the list stays in it")
 end sub
 
@@ -2372,3 +2428,12 @@ sub resetTestOverlays()
     m.statsOverlay = { visible: false }
     m.countryOverlay = { visible: false }
 end sub
+
+' Settings redraws its rows: nothing to see here.
+sub showSettingsSection(idx as Integer)
+end sub
+
+' A stand-in list without the highlight.
+function listUnfocused() as Boolean
+    return false
+end function

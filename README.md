@@ -60,7 +60,6 @@ WorldTV hosts no video or audio; it only plays publicly listed streams. Some cha
 - **📈 Popular worldwide:** the stations most listened to right now.
 - **🎲 Random:** plays something from the list you're looking at.
 - **➕ My channels / My stations:** add your own stream links.
-- **Sorting:** A–Z, or most played by you.
 
 ### Made for a remote
 - **Key hints** on screen show what each button does where you are.

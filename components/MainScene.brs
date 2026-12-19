@@ -654,7 +654,7 @@ end sub
 sub renderDirectoryResults()
     msg = m.searchWaitMsg
     if m.activeGroupType = "popular"
-        ' Keep worldwide rank regardless of sort or language.
+        ' Keep worldwide rank regardless of language.
         if msg = invalid then msg = Loc("Couldn't load popular stations")
         setListRows([], filterChannels(m.directoryResults, "radio_popular", false), false, msg)
         return
@@ -663,9 +663,9 @@ sub renderDirectoryResults()
     if m.searchLanguageFailed = true
         msg = Loc("Couldn't load channels for this language")
     else
-        items = sortChannels(searchFiltered(m.searchLocalMatches, ""))
+        items = SortedByName(searchFiltered(m.searchLocalMatches, ""), "name")
         if m.directoryResults <> invalid and m.directoryResults.Count() > 0
-            items = mergeByUrl(items, sortChannels(searchFiltered(m.directoryResults, "")))
+            items = mergeByUrl(items, SortedByName(searchFiltered(m.directoryResults, ""), "name"))
         end if
         if msg = invalid then msg = Loc("No matching channels found")
     end if
@@ -709,7 +709,7 @@ sub reapplyCurrentCountryFilter()
         setListRows([], [], false, msg)
         return
     end if
-    items = sortChannels(inCategoryOnly(pool, browseCategory()))
+    items = SortedByName(inCategoryOnly(pool, browseCategory()), "name")
     emptyMsg = Loc("No channels found.")
     if pool.Count() > 0
         emptyMsg = Loc("No channels in this category.")
@@ -880,40 +880,6 @@ function stationLangCodes(c as Object) as Object
         end for
     end if
     return codes
-end function
-
-' A-Z, or what you play most first (then the rest as the list has them). Popular worldwide keeps its ranking.
-function sortChannels(items as Object) as Object
-    if items.Count() <= 1 then return items
-    if settingValue("sortOrder") = "az" then return SortedByName(items, "name")
-
-    playsMap = NewKeySet()
-    for each t in m.stats.top
-        playsMap[t.key] = t.plays
-    end for
-    if m.stats.more <> invalid
-        for each t in m.stats.more
-            playsMap[t.key] = t.plays
-        end for
-    end if
-    if playsMap.Count() = 0 then return items
-    played = []
-    others = []
-    for each c in items
-        k = ChannelKey(c)
-        if playsMap.DoesExist(k)
-            played.Push({ p: playsMap[k], c: c })
-        else
-            others.Push(c)
-        end if
-    end for
-    played.SortBy("p", "r")
-    out = []
-    for each w in played
-        out.Push(w.c)
-    end for
-    out.Append(others)
-    return out
 end function
 
 ' ------------------------------------------------------------------ filters (Search & browse)
@@ -1528,7 +1494,13 @@ end sub
 sub showPlayerStatus(msg as String)
     m.playerStatus.text = msg
     m.playerStatus.visible = true
+    if m.radioStage.visible then showRadioLogo()
 end sub
+
+' The message's top in full screen: in the middle for TV, below a station's clock for radio.
+function fullStatusTop() as Integer
+    return iifInt(m.current.isRadio = true, 760, 490)
+end function
 
 ' Surfing in full screen (UP / DOWN) starts over.
 sub resetZap()
@@ -1938,6 +1910,8 @@ sub onAudioState()
     st = m.audioPlayer.state
     if m.current = invalid or not (m.current.isRadio = true) then return
     handlePlayerState(st)
+    ' The hint for * comes and goes with the sound.
+    if m.channelList.hasFocus() then updateHints("list")
 end sub
 
 sub handlePlayerState(st as String)
@@ -1951,6 +1925,7 @@ sub handlePlayerState(st as String)
         m.streamFailed = false
         waitForStream(false)
         m.playerStatus.visible = false
+        if m.radioStage.visible then showRadioLogo()
         m.randomMode = false
         m.randomCandidates = []
         m.randomAttempts = 0
@@ -2089,7 +2064,7 @@ sub enterFullscreen()
     m.playerBg.height = 1080
     m.videoPlayer.width = 1920
     m.videoPlayer.height = 1080
-    m.playerStatus.translation = [460, 490]
+    m.playerStatus.translation = [460, fullStatusTop()]
     m.playerStatus.width = 1000
     updateRadioStage()
     m.fsSpan.Mark()
@@ -2214,10 +2189,13 @@ sub onRadioLogoStatus()
 end sub
 
 ' The station's logo once it has loaded, as in the rows; the radio icon until then, and when it has none or it fails.
+' In the preview a message (Loading, Paused) takes its place: there is no room for both.
 sub showRadioLogo()
     ready = (m.radioLogo.uri <> "" and m.radioLogo.loadStatus = "ready")
-    m.radioLogo.visible = ready
-    m.radioFallbackIcon.visible = not ready
+    shown = m.fullscreen or not m.playerStatus.visible
+    m.radioLogoCard.visible = shown
+    m.radioLogo.visible = shown and ready
+    m.radioFallbackIcon.visible = shown and not ready
 end sub
 
 sub updateRadioClock()
@@ -3619,7 +3597,7 @@ sub onOptionSelected()
         updateRadioStage()
         openOptionsOn(act)
     else if act = "captions" or act = "health"
-        applySetting(act, iifStr(Setting(act) = "on", "off", "on"))
+        applySetting(act, otherValue(act))
         openOptionsOn(act)
     else if act = "sleep"
         openSleepOptions()
@@ -3901,7 +3879,7 @@ function settingsSections() as Object
     return [
         { title: "Language", icon: "ic_globe", rows: ["lang"] }
         { title: "Start-up", icon: "ic_tv", rows: ["startMode", "opensWith"] }
-        { title: "Browsing", icon: "ic_search", rows: ["sortOrder", "hideGeo", "hideFailed", "clearFailed"] }
+        { title: "Browsing", icon: "ic_search", rows: ["hideGeo", "hideFailed", "clearFailed"] }
         { title: "Playback", icon: "ic_play", rows: ["previewSound", "sleep", "infoSecs", "skipBrokenZap", "stallSecs", "health", "captions"] }
         { title: "Data", icon: "ic_refresh", rows: ["refreshNow", "clearFavs", "clearStats", "clearRecents"] }
         { title: "About & updates", icon: "ic_info", rows: ["update", "autoUpdate"] }
@@ -3913,7 +3891,6 @@ function settingTitle(key as String) as String
         lang: "Menu language"
         startMode: "Start in"
         opensWith: "Opens with"
-        sortOrder: "Sort lists"
         hideGeo: "Hide region-locked TV channels"
         hideFailed: "Hide streams that failed"
         clearFailed: "Clear failed streams"
@@ -3944,7 +3921,6 @@ function settingAbout(key as String) as String
         lang: "Language for menus and messages"
         startMode: "Which mode WorldTV opens in"
         opensWith: "What shows when WorldTV opens"
-        sortOrder: "Alphabetically, or what you play most first"
         hideGeo: "Channels marked as working only in some countries"
         hideFailed: "Skip channels and stations that failed to play"
         clearFailed: "Retry previously failed streams"
@@ -3970,8 +3946,8 @@ end function
 function settingValue(key as String) as String
     if key = "sleep" then return iifStr(sleepMinutesLeft() > 0, "", "0")
     if SettingDefault(key) = invalid then return ""
-    ' "default" (Most popular) of older versions is A-Z now: Popular worldwide has its own menu row.
-    if key = "sortOrder" and Setting(key) <> "played" then return "az"
+    ' Up to 0.6.1 OK saved "on" or "off" here: anything but What was playing is The menu.
+    if key = "opensWith" and Setting(key) <> "last" then return "menu"
     return Setting(key)
 end function
 
@@ -3985,8 +3961,6 @@ function settingChoices(key as String) as Object
         return out
     else if key = "startMode"
         return [["last", Loc("Where you left off")], ["tv", Loc("TV")], ["radio", Loc("Radio")]]
-    else if key = "sortOrder"
-        return [["az", "A-Z"], ["played", Loc("Most played by you")]]
     else if key = "sleep"
         return [["0", Loc("Off")], ["15", "15 min"], ["30", "30 min"], ["45", "45 min"], ["60", "60 min"], ["90", "90 min"]]
     else if key = "infoSecs"
@@ -4001,6 +3975,12 @@ function settingChoices(key as String) as Object
         return [["on", Loc("On")], ["off", Loc("Off")]]
     end if
     return []
+end function
+
+' The value OK switches a setting of two values to.
+function otherValue(key as String) as String
+    choices = settingChoices(key)
+    return iifStr(settingValue(key) = choices[0][0], choices[1][0], choices[0][0])
 end function
 
 function settingLabel(key as String) as String
@@ -4136,7 +4116,7 @@ sub onSettingSelected()
         openCountryPicker(key)
         return
     else if choices.Count() = 2
-        applySetting(key, iifStr(settingValue(key) = "on", "off", "on"))
+        applySetting(key, otherValue(key))
     else if key = "refreshNow"
         m.settingsOverlay.visible = false
         m.settingsInRows = false
@@ -4167,7 +4147,7 @@ sub applySetting(key as String, val as String)
         ApplyMenuLanguage(val)
         refreshLocalizedUi()
         m.settingsNav.content = invalid ' its names change too
-    else if key = "hideGeo" or key = "hideFailed" or (key = "sortOrder" and m.activeGroupType <> "popular")
+    else if key = "hideGeo" or key = "hideFailed"
         reapplyCurrentListSettings()
     else if key = "previewSound"
         applyPreviewAudioState()
@@ -4330,14 +4310,19 @@ end sub
 ' After the list was built again: the highlight stays on the same row, or on the last one.
 sub keepHighlight(idx as Integer)
     total = rowsAbove() + m.shownChannels.Count()
-    if idx < 0 or total = 0 then return
+    if total = 0
+        ' The last favorite is gone: the menu takes the highlight, or nothing on screen would have it.
+        if m.channelList.hasFocus() then focusMenuList()
+        return
+    end if
+    if idx < 0 then return
     if idx >= total then idx = total - 1
     ensureRows(idx - rowsAbove())
     m.channelList.jumpToItem = idx
 end sub
 
 sub showFavorites()
-    setListRows([], sortChannels(forMode(m.favorites)), false, Loc("No favorites yet. Press * on any channel to add it."))
+    setListRows([], SortedByName(forMode(m.favorites), "name"), false, Loc("No favorites yet. Press * on any channel to add it."))
 end sub
 
 sub applyCaptionsSetting()
@@ -4409,6 +4394,12 @@ sub onToastTimer()
     m.toastBox.visible = false
 end sub
 
+' Whether * reaches the app in the lists: while a station plays, the Roku keeps the key for its own panel.
+function starWorks() as Boolean
+    if m.current = invalid or m.current.isRadio <> true then return true
+    return m.audioPlayer.state <> "playing" and m.audioPlayer.state <> "buffering"
+end function
+
 sub updateHints(where as String)
     if where = "list"
         ' What OK, RIGHT and * do depends on the row: Add a channel and a country (in search) only open.
@@ -4420,7 +4411,7 @@ sub updateHints(where as String)
         else
             keys = [keyHint("ok", "Play, then full screen")]
             if m.current <> invalid then keys.Push(keyHint("right", "Full screen"))
-            keys.Push(keyHint("star", iifStr(m.showAddRow, "Remove custom entry", "Add / remove favorite")))
+            if starWorks() then keys.Push(keyHint("star", iifStr(m.showAddRow, "Remove custom entry", "Add / remove favorite")))
         end if
         if listJumps() then keys.Push(keyHint("hold updown", "Jump by letter"))
         if m.chipBar.visible then keys.Push(keyHint("replay", "Filters"))
@@ -4435,7 +4426,8 @@ sub updateHints(where as String)
     showKeys(m.listKeys, keys)
 end sub
 
-' Full screen: changing channel only where there is a list to change in; after a stream failed or the sleep
+' Full screen: the Roku opens its own panel on * while something plays, so only holding OK is shown for the
+' options; changing channel only where there is a list to change in; after a stream failed or the sleep
 ' timer ended, OK tries again.
 function fullscreenKeys() as Object
     keys = []
@@ -4446,7 +4438,7 @@ function fullscreenKeys() as Object
             keys.Push(keyHint("updown", "Change channel"))
         end if
     end if
-    keys.Push(keyHint("hold ok or star", "Options"))
+    keys.Push(keyHint("hold ok", "Options"))
     if previousOfKind() <> invalid then keys.Push(keyHint("replay", "Previous"))
     if m.streamFailed or m.sleepEnded
         keys.Push(keyHint("ok", "Try again"))

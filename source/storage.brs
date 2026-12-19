@@ -10,7 +10,7 @@ function SettingDefault(key as String) as Dynamic
     if m.settingDefaults = invalid
         m.settingDefaults = {
             lang: "auto", startMode: "last", opensWith: "menu", radioMode: "false", lastFull: "off", lastTvCountry: "US", lastRadioCountry: "US"
-            sortOrder: "az", hideGeo: "off", hideFailed: "off", tvCategory: "any", radioGenre: "any", broadcastLang: "any"
+            hideGeo: "off", hideFailed: "off", tvCategory: "any", radioGenre: "any", broadcastLang: "any"
             previewSound: "on", infoSecs: "5", skipBrokenZap: "on", stallSecs: "15", captions: "off", health: "off"
             autoUpdate: "on", updateChecked: "0", updateVersion: ""
         }
