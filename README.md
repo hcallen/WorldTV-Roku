@@ -6,7 +6,10 @@
 
 WorldTV for Roku is a lightweight native Roku app that plays public live TV channels and internet radio stations from every country. It has the WorldTV features that a Roku can support. Search and browse by country and category, or add your own stream links.
 
-WorldTV hosts no video or audio; it only plays publicly listed streams. Some channels will be offline or blocked in your region.
+> [!IMPORTANT]
+> **WorldTV hosts no video or audio; it only plays publicly listed streams.**
+
+Some channels will be offline or blocked in your region.
 
 ![Search & browse showing Travel channels in the United States, with the left menu, the filters, a live preview and the on-screen key hints](docs/screenshots/guide.jpg)
 
