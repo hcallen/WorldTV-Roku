@@ -18,19 +18,19 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for nature with the United States chosen: three channels, one playing in the preview" width="100%"><br><b>Search:</b> finds countries and channels, within the filters you chose</td>
-<td width="50%" valign="top"><img src="docs/screenshots/groups.jpg" alt="A group named Nature with five channels and its Sort, Edit and Random buttons" width="100%"><br><b>Groups:</b> press <code>*</code> on a channel to add it to a group</td>
+<td width="50%" valign="top"><img src="docs/screenshots/groups.jpg" alt="A group named Nature with five channels and its Sort, Edit and Random buttons" width="100%"><br><b>Groups:</b> your own lists, each with Sort, Edit and Random; press <code>*</code> on a channel to add it to one</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/radio.jpg" alt="Jazz stations in the United States with their logos" width="100%"><br><b>Radio:</b> stations by country, genre and language</td>
 <td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork, the song playing and the station info" width="100%"><br><b>Full-screen radio:</b> artwork, the song and a clock</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/options.jpg" alt="The options drawer over a station in full screen" width="100%"><br><b>Options:</b> hold OK in full screen</td>
-<td width="50%" valign="top"><img src="docs/screenshots/my-channels.jpg" alt="My channels with three added channels and the Add a channel row" width="100%"><br><b>My channels:</b> your own stream links</td>
+<td width="50%" valign="top"><img src="docs/screenshots/options.jpg" alt="The options drawer over a station in full screen" width="100%"><br><b>Options:</b> hold OK in full screen to change station, manage groups, set the sleep timer or show stream health</td>
+<td width="50%" valign="top"><img src="docs/screenshots/my-channels.jpg" alt="My channels with three added channels and the Add a channel row" width="100%"><br><b>My channels:</b> add your own stream links</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, a 14-day chart, streaks and most-played channels" width="100%"><br><b>Stats:</b> a 14-day chart, streaks and most-played channels</td>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br><b>Settings:</b> sections on the left, choices on the right</td>
+<td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, a 14-day chart, streaks and most-played channels" width="100%"><br><b>Stats:</b> time tuned in, a 14-day chart, streaks and most-played channels</td>
+<td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br><b>Settings:</b> playback choices such as the sleep timer, stream health and closed captions</td>
 </tr>
 </table>
 
