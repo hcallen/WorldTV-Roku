@@ -13,24 +13,24 @@ WorldTV for Roku is a small native Roku app that plays public TV channels and in
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with their flags, how many channels each has, a prime-time mark and the letter U while jumping by letter" width="100%"><br>The list of countries, with the letter shown while you jump from one letter to the next</td>
-<td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br>The category filter, with how many channels each choice would list</td>
+<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with their flags, how many channels each has, a prime-time mark and the letter U while jumping by letter" width="100%"><br>Jump from letter to letter in long lists such as the countries</td>
+<td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br>See how many channels each filter choice would list</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for nature with the United States chosen: three channels, one playing in the preview" width="100%"><br>A search for "nature", kept to the United States by the country filter</td>
-<td width="50%" valign="top"><img src="docs/screenshots/groups.jpg" alt="A group named Nature with five channels and its Sort, Edit and Random buttons" width="100%"><br>A group, with its Sort, Edit and Random buttons. <code>*</code> on a channel adds it to a group</td>
+<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for nature with the United States chosen: three channels, one playing in the preview" width="100%"><br>Search within the filters you've chosen</td>
+<td width="50%" valign="top"><img src="docs/screenshots/groups.jpg" alt="A group named Nature with five channels and its Sort, Edit and Random buttons" width="100%"><br>Save channels in groups you can sort, edit and play at random. <code>*</code> on a channel adds it</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/radio.jpg" alt="Jazz stations in the United States with their logos" width="100%"><br>Radio, with the United States and Jazz chosen in the filters</td>
-<td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork, the song playing and the station info" width="100%"><br>A radio station in full screen, with its artwork, the current song and a clock</td>
+<td width="50%" valign="top"><img src="docs/screenshots/radio.jpg" alt="Jazz stations in the United States with their logos" width="100%"><br>Browse radio stations by country, genre and language</td>
+<td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork, the song playing and the station info" width="100%"><br>See the station's artwork, the current song and a clock while radio plays</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/options.jpg" alt="The options drawer over a station in full screen" width="100%"><br>The options drawer, which Hold OK opens in full screen</td>
-<td width="50%" valign="top"><img src="docs/screenshots/my-channels.jpg" alt="My channels with three added channels and the Add a channel row" width="100%"><br>My channels, with three stream links added and the menu open beside it</td>
+<td width="50%" valign="top"><img src="docs/screenshots/options.jpg" alt="The options drawer over a station in full screen" width="100%"><br>Hold OK in full screen to change station, manage groups, set a sleep timer or show stream health</td>
+<td width="50%" valign="top"><img src="docs/screenshots/my-channels.jpg" alt="My channels with three added channels and the Add a channel row" width="100%"><br>Add your own stream links in My channels</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, a 14-day chart, streaks and most-played channels" width="100%"><br>Stats, with a 14-day chart, streaks and your most-played channels</td>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br>Settings, with the Playback section open</td>
+<td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, a 14-day chart, streaks and most-played channels" width="100%"><br>Follow your watching in Stats, with a 14-day chart, streaks and your most-played channels</td>
+<td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br>Change how WorldTV plays and browses in Settings</td>
 </tr>
 </table>
 
