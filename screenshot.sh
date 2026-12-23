@@ -13,7 +13,7 @@
 # Only the dev app can be captured.
 set -euo pipefail
 cd "$(dirname "$0")"
-source ./.env
+source ./roku-env.sh
 dir="${TMPDIR:-/tmp}/worldtv-shots"
 video=""
 while [ $# -gt 1 ]; do
@@ -25,8 +25,8 @@ while [ $# -gt 1 ]; do
 done
 mkdir -p "$dir"
 out="$dir/$(date +%H%M%S)-${1:-screen}.jpg"
-printf 'user = "rokudev:%s"\n' "$ROKU_PASS" | curl -s --digest -K - -F mysubmit=Screenshot -F passwd= -F archive= "http://$ROKU_IP/plugin_inspect" >/dev/null
-printf 'user = "rokudev:%s"\n' "$ROKU_PASS" | curl -s --digest -K - -o "$out" "http://$ROKU_IP/pkgs/dev.jpg?time=$(date +%s)"
+roku_curl -s -F mysubmit=Screenshot -F passwd= -F archive= "http://$ROKU_IP/plugin_inspect" >/dev/null
+roku_curl -s -o "$out" "http://$ROKU_IP/pkgs/dev.jpg?time=$(date +%s)"
 # Only the dev app on screen can be captured: anything else answers with an error page, not a picture.
 if [ "$(head -c 3 "$out" | od -An -tx1 | tr -d ' ')" != "ffd8ff" ]; then
     rm -f "$out"

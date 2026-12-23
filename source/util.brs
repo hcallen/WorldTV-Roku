@@ -15,6 +15,20 @@ function FeedlessId(id as String) as String
     return id
 end function
 
+' The country an iptv-org id ends in ("CNN.us@HD": "US"), as ISO writes it; "" for an id that names none.
+function IdCountry(id as String) as String
+    id = FeedlessId(id)
+    dot = id.Split(".")
+    if Instr(1, id, "://") > 0 or dot.Count() < 2 or Len(dot.Peek()) <> 2 then return ""
+    return IsoCountry(dot.Peek())
+end function
+
+' A TV channel's country by its iptv-org id; "" for a station, an own channel ("custom:…") and an id that names none.
+function TvIdCountry(c as Object) as String
+    if c.isRadio = true or not IsStr(c.id) or Left(c.id, 7) = "custom:" then return ""
+    return IdCountry(c.id)
+end function
+
 ' One of two values, by a condition.
 function iifStr(cond as Boolean, a as String, b as String) as String
     if cond then return a
@@ -35,6 +49,13 @@ end function
 function nowEpoch() as Integer
     dt = CreateObject("roDateTime")
     return dt.AsSeconds()
+end function
+
+' Today where the Roku is, as a day number: one more each midnight there, also across months and years.
+function LocalDay() as Integer
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    return dt.AsSeconds() \ 86400
 end function
 
 ' Between kinds of information in a line ("United States  ·  Music  ·  720p"). Channel details are stored with it
@@ -74,8 +95,9 @@ end function
 ' A name as search, A-Z and the letter jumps compare it: trimmed, lower case, common accents dropped.
 function FoldSearchText(s as String) as String
     if s = invalid then return ""
-    ' Most names are plain ASCII: one regex test spares the 34 replacements below.
-    if m.nonAsciiRe = invalid then m.nonAsciiRe = CreateObject("roRegex", "[^\x00-\x7F]", "")
+    ' Most names are plain ASCII, and most details too but for MetaSep()'s dot: one regex test spares the 34
+    ' replacements below.
+    if m.nonAsciiRe = invalid then m.nonAsciiRe = CreateObject("roRegex", "[^\x00-\x7F" + MetaSep().Trim() + "]", "")
     t = LCase(s.Trim())
     if not m.nonAsciiRe.IsMatch(t) then return t
     ' Common accented Latin letters -> ASCII
@@ -128,9 +150,10 @@ function SortedByName(items as Object, field as String) as Object
     if inOrder then return items
     keyed = []
     for i = 0 to items.Count() - 1
-        ' Its place in four letters (A-Z, any number of rows a Roku can list), after a space: lower than any letter.
+        ' Its place in four letters (A-Z, any number of rows a Roku can list), after a character lower than any in a
+        ' name: "ESPN" comes before "ESPN 2", as the test above has it.
         at = Chr(65 + Int(i / 17576) mod 26) + Chr(65 + Int(i / 676) mod 26) + Chr(65 + Int(i / 26) mod 26) + Chr(65 + i mod 26)
-        keyed.Push({ k: names[i] + " " + at, it: items[i] })
+        keyed.Push({ k: names[i] + Chr(1) + at, it: items[i] })
     end for
     keyed.SortBy("k")
     out = []
@@ -157,7 +180,8 @@ end sub
 sub ReplaceHeaders(src as Object, dst as Object)
     headers = {}
     CopyHeaders(src, headers)
-    dst.Delete("userAgent")
+    ' Lower case, as every name set with a dot: what ParseJson gave tells the case apart.
+    dst.Delete("useragent")
     dst.Delete("referrer")
     CopyHeaders(headers, dst)
 end sub

@@ -111,7 +111,7 @@ end function
 
 ' The rows a list of streams (numbers) makes, one per channel as the lists have them: { shown, langs } each, shown
 ' when the filters let it show (f.cat: "any" or a category its first stream has; f.geo: hide it when all its streams
-' are region-locked; f.failed: addresses, hidden when all its streams failed), langs the languages any of its streams
+' are region-locked; f.prime: the countries it may be from, when the Prime time filter is on; f.failed: addresses, hidden when all its streams failed), langs the languages any of its streams
 ' is in (langsOf: CatalogLangsOf; invalid for none). A stream listed twice changes nothing the second time.
 function CatalogRows(cat as Object, nums as Object, f as Object, langsOf as Object) as Object
     rows = NewKeySet()
@@ -120,7 +120,7 @@ function CatalogRows(cat as Object, nums as Object, f as Object, langsOf as Obje
         k = cat.keys[n]
         r = rows[k]
         if r = invalid
-            r = { shown: f.cat = "any" or Instr(1, cat.cats[n], "/" + f.cat + "/") > 0, geo: true, failed: true, langs: invalid }
+            r = { shown: (f.cat = "any" or Instr(1, cat.cats[n], "/" + f.cat + "/") > 0) and (f.prime = invalid or f.prime.DoesExist(IdCountry(k))), geo: true, failed: true, langs: invalid }
             rows[k] = r
             order.Push(r)
         end if
@@ -165,7 +165,8 @@ end function
 
 ' Counts for one filter list, the others applied (q: picker "browse", "category" (worldwide only: in a country the
 ' scene counts the list it has) or "broadcastLang"; country "ALL" or a code; cat "any" or an id; lang "" or a
-' language's name; langs, the names the language list offers; geo; failed, a set of addresses).
+' language's name; langs, the names the language list offers; geo; prime, with the Prime time filter on the codes of the
+' countries in prime time; failed, a set of addresses).
 ' Returns { counts: {choice: rows}, all: rows of its "All …" entry, -1 where that lists nothing }.
 function CatalogCounts(cat as Object, q as Object) as Object
     out = { counts: {}, all: -1 }
@@ -188,7 +189,7 @@ function CatalogCounts(cat as Object, q as Object) as Object
         ' One list (the country's or the category's) for every language: its rows made once, each counted in every
         ' language it is in.
         nums = CatalogNums(cat, q.country, q.cat, "")
-        rows = CatalogRows(cat, nums, CatalogFilters(q.cat, q), CatalogLangsOf(cat, q.langs, nums))
+        rows = CatalogRows(cat, nums, CatalogFilters(q.country, q.cat, q), CatalogLangsOf(cat, q.langs, nums))
         for each name in q.langs
             out.counts[name] = 0
         end for
@@ -222,14 +223,19 @@ function CatalogCount(cat as Object, country as String, catId as String, lang as
         langsOf = cat.langsOf[lang]
     end if
     count = 0
-    for each r in CatalogRows(cat, CatalogNums(cat, country, catId, lang), CatalogFilters(catId, q), langsOf)
+    for each r in CatalogRows(cat, CatalogNums(cat, country, catId, lang), CatalogFilters(country, catId, q), langsOf)
         if r.shown and (whole or (r.langs <> invalid and r.langs.DoesExist(lang))) then count = count + 1
     end for
     return count
 end function
 
-function CatalogFilters(catId as String, q as Object) as Object
-    return { cat: catId, geo: q.geo, failed: q.failed }
+function CatalogFilters(country as String, catId as String, q as Object) as Object
+    prime = q.prime
+    ' A country's own list is in prime time as a whole, or not at all.
+    if prime <> invalid and country <> "ALL"
+        if prime.DoesExist(IsoCountry(country)) then prime = invalid else prime = {}
+    end if
+    return { cat: catId, geo: q.geo, failed: q.failed, prime: prime }
 end function
 
 ' The streams of the list those filters load (see CatalogCount); [] for none.

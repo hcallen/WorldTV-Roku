@@ -145,8 +145,14 @@ function stationsJson() as String
     return "[{" + jsonPair("name", "Jazz FM") + "," + jsonPair("url", "http://s.example/jazz") + "," + jsonPair("stationuuid", "u1") + "," + jsonPair("countrycode", "gb") + "," + jsonPair("country", "The United Kingdom Of Great Britain And Northern Ireland") + "," + jsonPair("tags", "jazz,smooth,soul") + "," + jsonPair("codec", "mp3") + "," + q + "bitrate" + q + ":128}]"
 end function
 
-' Runs one request against the stand-in network and returns its result.
+' Runs one request against the stand-in network, with nothing kept from before, and returns its result.
 function fetchAs(req as String, param as String, replies as Object, query = invalid as Dynamic) as Object
+    emptyCache()
+    return fetchKept(req, param, replies, query)
+end function
+
+' The same with the lists kept so far, as after a Refresh.
+function fetchKept(req as String, param as String, replies as Object, query = invalid as Dynamic) as Object
     ' Kept lists are all older than this: these checks are about what is asked of the network.
     m.top = { requestType: req, param: param, token: 7, control: "run", newerThan: 2147483647, query: query }
     m.replies = replies
@@ -591,7 +597,7 @@ sub checkKeptRows()
     executeFetch()
     again = m.top.result
     check(again.ok and m.fetched.Count() = 0, "opened again, its rows come from the cache")
-    check(FormatJson(again.items) = FormatJson(first.items) and again.items.Count() = 5, "the kept rows are the same rows")
+    check(FormatJson(again.items) = FormatJson(ParseJson(FormatJson(first.items))) and again.items.Count() = 5, "the kept rows are the same rows")
     bbc = again.items[1]
     check(bbc.name = "BBC One" and bbc.streams.Count() = 2 and bbc.streams[0].referrer = "https://r.example/" and bbc.streams[1].geo and bbc.geoBlocked = false and bbc.searchName = "bbc one" and bbc.letter = "B", "kept rows keep their streams, flags, folded names and letters")
     check(type(again.items[3].geoBlocked) = type(true) and again.items[3].geoBlocked and again.items[3].isRadio = false, "kept rows keep true and false")
@@ -765,7 +771,7 @@ sub checkDirectoryRecovery()
     url = IptvUrl("iptv/countries/xx.m3u")
     bad = "<html>Temporary failure</html>"
     r = fetchAs("tv_country", "xx", oneReply(url, bad))
-    check(not r.ok and cacheFiles(url + "#rows1 XX") = 0, "an HTML error is not a successful empty TV list")
+    check(not r.ok and cacheFiles(url + "#rows2 XX") = 0, "an HTML error is not a successful empty TV list")
     m.top.newerThan = 0
     m.replies = oneReply(url, sampleM3u())
     executeFetch()
@@ -787,11 +793,13 @@ end sub
 
 function SocketGet(u as Dynamic, headers as Dynamic, limit as Integer) as Object
     m.plainRequests = m.plainRequests + 1
+    if m.redirectTo <> invalid then return { title: "", location: m.redirectTo }
     return { location: "https://example.org/redirect", bytes: [] }
 end function
 
-function RangeGet(url as String, headers as Dynamic) as Object
+function RangeGet(url as String, headers as Dynamic) as Dynamic
     m.rangeUrl = url
+    if m.rangeFails = true then return invalid
     return asciiBytes("StreamTitle='Demo';")
 end function
 

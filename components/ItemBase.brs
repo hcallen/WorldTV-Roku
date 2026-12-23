@@ -116,6 +116,12 @@ sub watchContent(c as Object, fields as Object, handler as String)
     m.watched = c
 end sub
 
+' Prime time's mark at the end of a country's row, in the colour of the text beside it.
+sub showPrimeMark(icon as Object, marked as Boolean, beside as Object)
+    if icon.visible <> marked then icon.visible = marked
+    if marked then icon.blendColor = beside.color
+end sub
+
 ' A row's number: lists run into the thousands, so four digits take a smaller font and none is cut short.
 function rowNumberFont(num as String) as String
     if Len(num) >= 4 then return "font:SmallestBoldSystemFont"

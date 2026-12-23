@@ -4,13 +4,13 @@
      "hold" (words: their translations). Each line's middle is at its own y, so icons and text line up. -->
 <component name="KeyHints" extends="Group">
     <interface>
-        <field id="hints" type="array" onChange="onHints" />
+        <field id="hints" type="array" />
         <field id="words" type="assocarray" />
         <field id="column" type="boolean" value="false" />
         <!-- The widest a line may be (0: no limit): longer text wraps onto a second line. -->
-        <field id="maxWidth" type="integer" value="0" onChange="onHints" />
-        <!-- What the scene last gave it, so the same hints aren't laid out again. -->
-        <field id="shown" type="string" />
+        <field id="maxWidth" type="integer" value="0" />
+        <!-- What the scene last gave it (showKeys), set after the rest: the hints are laid out once when it changes. -->
+        <field id="shown" type="string" onChange="onHints" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/KeyHints.brs" />
     <children>

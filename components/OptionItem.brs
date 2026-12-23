@@ -9,6 +9,8 @@ end sub
 sub onContent()
     c = m.top.itemContent
     if c = invalid then return
+    ' A group's mark, or a second press asked for, changes in place.
+    watchContent(c, ["title", "shortDescriptionLine1"], "onContent")
     m.titleLabel.text = c.title
 
     subText = ""

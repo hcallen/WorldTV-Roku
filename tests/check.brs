@@ -1,4 +1,7 @@
 sub Main()
+    ' No country in prime time, whatever time these run at (checkPrimeTime has its own).
+    m.prime = { codes: {}, key: "", until: 2147483647 }
+    m.primeTimer = {}
     items = []
     for i = 1 to 40
         items.Push({ id: i.ToStr(), name: "Station", url: "https://example.org/" + i.ToStr(), isRadio: false })
@@ -11,12 +14,13 @@ sub Main()
     index = FavoriteIndex(items)
     check(index.DoesExist("tv:40"), "favorite index")
     m.registry = { data: {}, full: false, fail: false, flushes: 0, exists: regExists, read: regRead, write: regWrite, delete: regDelete, flush: regFlush }
+    m.radioArt = { uri: "", visible: false }
     check(SaveChannelList("favorites", items), "save favorites")
     check(LoadChannelList("favorites").Count() = 40, "favorite round trip")
     check(SaveChannelList("customs", items), "save custom links")
     check(LoadChannelList("customs").Count() = 40, "custom round trip")
     m.registry.full = true
-    check(ToggleFavoriteList(items, items[0]) = invalid, "quota error returned")
+    check(not SaveGroups([{ name: "G", radio: false, sort: "own", items: items }]), "quota error returned")
     m.registry.full = false
     m.registry.fail = true
     check(not SaveChannelList("customs", []), "flush error returned")
@@ -36,7 +40,12 @@ sub Main()
     check(st[0].meta = "FI  ·  pop", "so does an old station in the stats")
 
     m.focusListWhenLoaded = false
+    m.channelList = { itemFocused: 0, hasFocus: listUnfocused }
     resetTestOverlays()
+    m.browseGroup = { visible: true }
+    m.rootBg = { visible: true }
+    m.rawFrom = { req: "", param: "" }
+    m.keptCounts = {}
     m.healthTile = { visible: false }
     m.health = newHealth()
     m.fullscreen = false
@@ -166,6 +175,7 @@ sub Main()
     checkPlaylist()
     checkLongList()
     checkChannelRow()
+    checkCountryInDetails()
     checkFlags()
     checkScrollingText()
     checkHoldJump()
@@ -217,6 +227,14 @@ sub Main()
     checkStorageFixes()
     checkPlayerFixes()
     checkBrowseFixes()
+    checkDataFixes2()
+    checkPerfFixes2()
+    checkPlayerFixes2()
+    checkBrowseFixes2()
+    checkStatsFeatures()
+    checkPrimeTime()
+    checkSmallFeatures()
+    checkGroups()
     print "Checks passed"
 end sub
 
@@ -237,7 +255,7 @@ sub checkCache()
         acceptResult({ token: n, requestType: "tv_country", param: n.ToStr(), ok: true, items: items }, false)
     end for
     check(m.directoryCache.Count() = 3 and m.directoryCache[0].param = "5", "keep the newest lists")
-    m.channelList = { jumpToItem: -1, hasFocus: listUnfocused }
+    m.channelList = { itemFocused: 0, jumpToItem: -1, hasFocus: listUnfocused }
     m.blocksLeft = 0
     m.showAddRow = false
     m.playIndex = 7
@@ -311,12 +329,12 @@ sub checkFilters(pool as Object)
     ' Lists are always A-Z, whatever plays most and whatever an older version's Sort lists was left on.
     m.stats = { tvMins: 0, radioMins: 0, countries: {}, top: [{ key: "tv:z", plays: 5 }], more: [] }
     m.registry.data["set_sortOrder"] = "played"
-    m.favorites = [{ id: "z", name: "Zebra", url: "z" }, { id: "a", name: "Apple", url: "a" }]
-    showFavorites()
+    m.rawCountryItems = [{ id: "z", name: "Zebra", url: "z" }, { id: "a", name: "Apple", url: "a" }]
+    reapplyCurrentCountryFilter()
     check(nameList(m.shownChannels) = "Apple,Zebra", "lists are A-Z: " + nameList(m.shownChannels))
-    check(m.favorites[0].id = "z", "sorting leaves the source alone")
+    check(m.rawCountryItems[0].id = "z", "sorting leaves the source alone")
     m.registry.data.Delete("set_sortOrder")
-    m.favorites = []
+    m.rawCountryItems = pool
 end sub
 
 sub checkSettings()
@@ -337,11 +355,13 @@ sub checkSettings()
     m.radioCountries = [{ code: "TZ", name: "United Republic Of Tanzania" }, { code: "US", name: "The United States Of America" }, { code: "GB", name: "The United Kingdom Of Great Britain And Northern Ireland" }, { code: "XK", name: "Kosovo" }]
     useShortRadioNames()
     check(nameList(m.radioCountries) = "Kosovo,Tanzania,United Kingdom,United States", "radio countries listed by their short names")
-    m.favorites = []
+    useGroups([])
     m.customs = []
     m.confirmKey = ""
     m.updateState = ""
     m.sleepEndEpoch = 0
+    ' With stream health shown, or its position isn't there to set (checkCornerRow).
+    SaveSetting("health", "on")
     rows = 0
     for each sec in settingsSections()
         for each key in sec.rows
@@ -356,7 +376,8 @@ sub checkSettings()
             check(choices.Count() <> 1, "choices of " + key)
         end for
     end for
-    check(rows = 19, "every setting is listed")
+    check(rows = 23, "every setting is listed")
+    SaveSetting("health", "off")
     check(settingLabel("hideGeo") = "Off" and settingLabel("startMode") = "Where you left off  >", "setting labels")
 
     ' Opens with: the menu unless What was playing is chosen; then what was on, in its own mode or Where you left off.
@@ -394,8 +415,9 @@ sub checkSettings()
     check(settingLabel("infoSecs") = "8 s  >", "a value from an older version")
     SaveSetting("infoSecs", "5")
     check(settingLabel("clearFavs") = "", "nothing to clear")
-    m.favorites = [{}]
+    m.savedGroups = [{}]
     check(settingLabel("clearFavs") = "Clear", "something to clear")
+    m.savedGroups = []
     m.confirmKey = "clearFavs"
     check(settingLabel("clearFavs") = "Press OK again", "clearing asks first")
     m.confirmKey = ""
@@ -510,7 +532,7 @@ end sub
 
 ' The list and the Stats screen draw a channel row the same way.
 sub checkChannelRow()
-    row = {}
+    row = { setFields: testSetFields }
     setChannelRow(row, { name: "BBC", logo: "http://x/l.png" }, 7, "UK  ·  General", "fav|play")
     check(row.title = "BBC" and row.description = "UK  ·  General" and row.shortDescriptionLine1 = "7", "a row shows the name, its details and its number")
     check(row.HDPosterUrl = "http://x/l.png" and row.shortDescriptionLine2 = "fav|play", "a row shows the logo and its marks")
@@ -526,9 +548,66 @@ sub checkChannelRow()
     check(row.HDPosterUrl = "" and row.shortDescriptionLine2 = "" and row.SDPosterUrl = "", "a row without a logo or country forgets the last ones")
 end sub
 
+' A list of channels from every country (by category or language) names no country: rows, the details line under
+' the name and Stats show it all the same, from the channel's id.
+sub checkCountryInDetails()
+    m.countryNames = { DE: "Germany" }
+    world = { id: "Musik.de@SD", name: "Musik", url: "m1", isRadio: false, meta: "Music  ·  720p", country: "", plays: 3 }
+    own = { id: "custom:my.tv", name: "Mine", url: "c1", isRadio: false, meta: "My channel" }
+    check(metaOf(world) = "DE  ·  Music  ·  720p", "the country goes first: " + metaOf(world))
+    check(metaOf({ id: "Musik.de", name: "M", url: "m" }) = "DE", "alone when there are no other details")
+    check(metaOf({ id: "A.us", meta: "FR  ·  News", country: "FR" }) = "FR  ·  News", "details that say the country stay as they are")
+    check(metaOf(own) = "My channel" and metaOf({ id: "abc.fm", isRadio: true, meta: "jazz" }) = "jazz" and metaOf({ id: "https://x/a.de", meta: "Music" }) = "Music" and metaOf({ name: "N" }) = "", "none made up for own channels, stations and ids that name no country")
+    check(metaOf({ id: "uuid", isRadio: true, meta: "jazz", country: "fr" }) = "FR  ·  jazz", "a station's own country counts")
+    check(LocMeta(metaOf({ id: "BBC.uk", meta: "General" })) = "United Kingdom  ·  General", "the United Kingdom by iptv-org's code")
+
+    m.shownChannels = [world, own]
+    m.shownCountries = []
+    m.showAddRow = false
+    m.rowIndex = {}
+    m.markedKey = ""
+    m.rowsRoot = { rows: [{}, {}], getChild: testGetChild }
+    resetRows()
+    ensureRows(0)
+    rows = m.rowsRoot.rows
+    check(rows[0].description = "Germany  ·  Music  ·  720p" and rows[0].SDPosterUrl = "pkg:/images/flags/de.png", "a row names the country, with its flag: " + rows[0].description)
+    check(rows[1].description = "My channel" and rows[1].SDPosterUrl = "", "an own channel's row is as it was")
+
+    stubMetaLines()
+    showMetaLine(m.nowMeta, world)
+    line = m.metaLines.nowMeta
+    check(m.nowMeta.text = "Germany  ·  Music  ·  720p" and line.flag.visible and line.flag.uri = "pkg:/images/flags/de.png", "so does the line under the name while it plays: " + m.nowMeta.text)
+    both = { id: "Musik.de", name: "Musik", url: "m1", isRadio: false, group: "Music", meta: "Music  ·  2 streams", streams: [{ url: "m1", label: "Nord" }, { url: "m2" }], streamAt: 0 }
+    showMetaLine(m.nowMeta, both)
+    check(m.nowMeta.text = "Germany  ·  Stream 1 of 2  ·  Nord" and line.flag.uri = "pkg:/images/flags/de.png", "and for one stream of several: " + m.nowMeta.text)
+    saved = favoriteEntry(withStream(both, 1))
+    check(saved.meta = "DE  ·  Music  ·  Stream 2 of 2", "a stream saved on its own keeps the country: " + saved.meta)
+
+    check(statDetails(world) = "TV  ·  3 plays  ·  Germany  ·  Music  ·  720p", "Stats: " + statDetails(world))
+    check(statDetails({ name: "R", isRadio: true, plays: 1 }) = "Radio  ·  1 play", "Stats, nothing more known")
+
+    ' Countries explored: by the id too, and one country however its code is written.
+    stats = { tvMins: 0, radioMins: 0, countries: {}, top: [] }
+    RecordChannelPlay(stats, world)
+    check(stats.countries.Count() = 1 and stats.countries.DoesExist("DE"), "a channel from a list of every country counts its country")
+    RecordChannelPlay(stats, { id: "BBC.uk", name: "BBC", url: "b", isRadio: false, country: "UK" })
+    RecordChannelPlay(stats, { id: "uuid", name: "R", url: "r", isRadio: true, country: "GB" })
+    RecordChannelPlay(stats, own)
+    check(stats.countries.Count() = 2 and stats.countries.DoesExist("GB"), "the United Kingdom once, an own channel nowhere: " + stats.countries.Count().ToStr())
+end sub
+
 function testGetChild(i as Integer) as Object
-    return m.rows[i]
+    ' A row takes its fields in one go, as a node does.
+    row = m.rows[i]
+    row.setFields = testSetFields
+    return row
 end function
+
+sub testSetFields(fields as Object)
+    for each k in fields
+        m[k] = fields[k]
+    end for
+end sub
 
 sub checkStuckStream()
     m.videoPlayer = { state: "none" }
@@ -702,12 +781,13 @@ sub checkReviewFixes()
     sorted = SortedByName([{ name: "Zed" }, { name: "Éire" }, { name: "Echo", id: "1" }, { name: "echo", id: "2" }, { name: "Dart" }], "name")
     check(nameList(sorted) = "Dart,Echo,echo,Éire,Zed", "A-Z reads accents as the letters jump does, the same names in their order: " + nameList(sorted))
 
-    ' Removing a favorite keeps the highlight in place.
+    ' Taking a channel out of a group keeps the highlight in place.
     m.radioMode = false
     m.activeGroupType = "favorites"
-    m.favorites = []
+    m.openedGroup = 0
+    useGroups([{ name: "G", radio: false, sort: "own", items: [] }])
     for i = 1 to 9
-        m.favorites.Push({ id: i.ToStr(), name: "F", url: "f" + i.ToStr(), isRadio: false })
+        m.savedGroups[0].items.Push({ id: i.ToStr(), name: "F", url: "f" + i.ToStr(), isRadio: false })
     end for
     m.blocksLeft = 0
     m.channelList = { itemFocused: 9, jumpToItem: -1, hasFocus: listUnfocused }
@@ -716,8 +796,8 @@ sub checkReviewFixes()
     m.channelList = { itemFocused: 4, jumpToItem: -1, hasFocus: listUnfocused }
     reapplyCurrentListSettings()
     check(m.channelList.jumpToItem = 4, "the highlight stays on its row")
-    ' The last favorite removed from the list: nothing there is left to highlight.
-    m.favorites = []
+    ' The last channel taken out of the group: nothing there is left to highlight.
+    m.savedGroups[0].items = []
     m.channelList = { itemFocused: 0, jumpToItem: -1, hasFocus: function() as Boolean
             return true
         end function }
@@ -727,7 +807,9 @@ sub checkReviewFixes()
     m.channelList = { itemFocused: 0, jumpToItem: -1, hasFocus: listUnfocused }
     m.focusedMenu = false
     reapplyCurrentListSettings()
-    check(not m.focusedMenu, "but takes it from nothing else (Settings clearing the favorites)")
+    check(not m.focusedMenu, "but takes it from nothing else")
+    m.openedGroup = -1
+    useGroups([])
 
     ' The TV language index failing says nothing in Radio.
     m.radioMode = true
@@ -1357,6 +1439,7 @@ sub checkKeyHints()
     check(letterStep(items, 3, 1, 6) = -1 and letterStep(items, 0, 1, 6) = -1, "a list without an A-Z part never jumps")
 
     node = {}
+    m.browseGroup = { visible: true } ' the lists show: no panel covers them
     m.listKeys = node
     m.current = invalid
     m.showAddRow = false
@@ -1368,7 +1451,7 @@ sub checkKeyHints()
     for each h in node.hints
         texts.Push(h.keys + "=" + h.text)
     end for
-    check(texts.Join(",") = "ok=Play, then full screen,star=Add / remove favorite,hold updown=Jump by letter,replay=Filters,left or back=Show menu", "the channel list's keys: " + texts.Join(","))
+    check(texts.Join(",") = "ok=Play, then full screen,star=Add to or remove from a group,hold updown=Jump by letter,replay=Filters,left or back=Show menu", "the channel list's keys: " + texts.Join(","))
     check(node.words.or = "or" and node.words.hold = "Hold", "the joining words come along, translated")
     ' The menu's keys say what the list holds.
     updateHints("menu")
@@ -1385,10 +1468,10 @@ sub checkKeyHints()
     m.showAddRow = true
     m.shownCountries = []
     updateHints("list")
-    check(node.hints[0].keys = "ok" and node.hints[0].text = "Add a channel" and node.hints[1].keys <> "right" and node.hints[1].keys <> "star", "on Add a channel: OK adds one, nothing to play or favorite")
+    check(node.hints[0].keys = "ok" and node.hints[0].text = "Add a channel" and node.hints[1].keys <> "right" and node.hints[1].keys <> "star", "on Add a channel: OK adds one, nothing to play or put in a group")
     m.channelList.itemFocused = 1
     updateHints("list")
-    check(node.hints[0].text = "Play, then full screen" and node.hints[1].text = "Full screen" and node.hints[2].text = "Remove custom entry", "on one of my channels")
+    check(node.hints[0].text = "Play, then full screen" and node.hints[1].text = "Full screen" and node.hints[2].text = "Groups or delete", "on one of my channels")
     m.showAddRow = false
     m.shownCountries = [{ code: "PA", name: "Panama" }]
     m.channelList = { itemFocused: 0, currFocusRow: 0, hasFocus: function() as Boolean
@@ -1398,7 +1481,7 @@ sub checkKeyHints()
     check(node.hints[0].text = "Open" and node.hints[1].keys <> "right" and node.hints[1].keys <> "star", "on a country found by search: OK opens it")
     m.channelList.itemFocused = 1
     onChannelItemFocused()
-    check(node.hints[0].text = "Play, then full screen" and node.hints[2].text = "Add / remove favorite", "moving down to a channel shows its keys")
+    check(node.hints[0].text = "Play, then full screen" and node.hints[2].text = "Add to or remove from a group", "moving down to a channel shows its keys")
     ' While a station plays the Roku takes * for its own panel: no hint for it until the sound stops.
     savedAudio = m.audioPlayer
     m.current = { name: "Jazz", url: "https://example.org/j.mp3", isRadio: true }
@@ -1770,7 +1853,7 @@ sub checkStreamPlay()
     m.playingSince = invalid
     MarkFailed(m.failed, "s3", true)
     check(tryNextStream() and m.current.streamAt = 3 and m.restarts = 1, "on to the next stream that didn't fail")
-    check(m.playerStatus.text = "Trying backup stream 4 of 4..." and m.nowMeta.text = "Stream 4 of 4  ·  Stream 4", "says which stream it tries")
+    check(m.playerStatus.text = "Trying backup stream 4 of 4..." and m.nowMeta.text = "United States  ·  Stream 4 of 4  ·  Stream 4", "says which stream it tries")
     check(tryNextStream() and m.current.streamAt = 0, "then those that failed before")
     check(tryNextStream() and m.current.streamAt = 2, "every stream once")
     check(not tryNextStream() and m.restarts = 3, "no stream left: give up")
@@ -1793,7 +1876,7 @@ sub checkStreamPlay()
     m.countryNames = { "BA": "Bosnia and Herzegovina" }
     check(LocMeta("BA  ·  General") = "Bosnia and Herzegovina  ·  General", "the country's full name in the details")
     check(LocMeta("ZZ  ·  General") = "ZZ  ·  General" and LocMeta("General  ·  BA") = "General  ·  BA", "only a known country code at the start becomes a name")
-    check(playingMeta(withStream(cbs, 0)) = "Stream 1 of 4  ·  KBZK  ·  720p" and playingMeta({ meta: "US" }) = "United States", "details while playing")
+    check(playingMeta(withStream(cbs, 0)) = "United States  ·  Stream 1 of 4  ·  KBZK  ·  720p" and playingMeta({ meta: "US" }) = "United States", "details while playing")
     check(groupParts({ group: "News, Kids" }).Count() = 2 and groupParts({ group: "News / Kids" })[1] = "kids", "categories saved either way")
 
     ' Stats saved per stream count for the channel.
@@ -1816,19 +1899,18 @@ sub checkStreamPlay()
     onOptionSelected()
     check(m.picked.Count() = 1 and m.pickedStream = 2 and not m.optionsOverlay.visible, "the stream chosen plays")
 
-    ' Favorites keep streams, not channels: any number of a channel's streams, each with its own details.
+    ' Groups keep streams, not channels: any number of a channel's streams, each with its own details.
     savedType = m.activeGroupType
     m.activeGroupType = "country"
-    m.favorites = []
-    m.favoriteKeys = NewKeySet()
+    useGroups([{ name: "Mix", radio: false, sort: "own", items: [] }])
     m.rowIndex = NewKeySet()
     m.current = withStream(cbs, 1)
-    toggleFavorite(m.current)
+    toggleFavorite(favoriteEntry(m.current), 0)
     fav = m.favorites[0]
-    check(m.favorites.Count() = 1 and fav.url = "s2" and fav.tied = true and fav.streams = invalid, "full screen's favorite is the stream playing")
+    check(m.favorites.Count() = 1 and fav.url = "s2" and fav.tied = true and fav.streams = invalid, "full screen adds the stream playing")
     check(fav.meta = "US  ·  Stream 2 of 4  ·  1080p", "with that stream's details: " + fav.meta)
-    check(isFavorited(m.current) and not isFavorited(withStream(cbs, 0)) and favMark(m.current) = "   ★", "only that stream is a favorite")
-    loaded = LoadChannelList("favorites")
+    check(isFavorited(m.current) and not isFavorited(withStream(cbs, 0)) and favMark(m.current) = "   ★", "only that stream is in a group")
+    loaded = LoadGroups("x")[0].items
     check(loaded.Count() = 1 and loaded[0].tied = true and loaded[0].url = "s2" and FavoriteIn(loaded, favoriteEntry(m.current)), "saved as that stream, still after loading")
     ' * on the channel's row asks which stream, stars on those saved; OK adds one and the page stays for more.
     m.shownCountries = []
@@ -1837,22 +1919,31 @@ sub checkStreamPlay()
     m.channelList = { itemFocused: 0, hasFocus: listUnfocused }
     m.optionsOverlay.visible = false
     channelListKey("options")
-    check(m.optionsOverlay.visible and m.optionsSub = "stream" and m.optionsHint.text = "Add / remove favorite", "* on a channel with several streams asks which")
+    check(m.optionsOverlay.visible and m.optionsSub = "stream" and m.optionsHint.text = "Add to or remove from a group", "* on a channel with several streams asks which")
     rows = m.optionsList.content
     check(rows.getChild(1).title = "2  ·  1080p   ★" and rows.getChild(0).title = "1  ·  KBZK  ·  720p", "the stream saved has its star: " + rows.getChild(1).title)
     m.optionsList.itemSelected = 0
     onOptionSelected()
-    check(m.favorites.Count() = 2 and m.favorites[0].url = "s1" and m.favorites[1].url = "s2" and m.optionsOverlay.visible and m.optionsSub = "stream", "a second stream of the channel is saved too, and the page stays")
+    check(m.optionsSub = "groups" and m.optionsTitle.text = "CBS KBZK" and m.optionsList.content.getChild(0).title = "Mix", "OK on a stream shows its groups")
+    onOptionSelected()
+    check(m.favorites.Count() = 2 and m.favorites[0].url = "s2" and m.favorites[1].url = "s1" and m.optionsOverlay.visible and m.optionsSub = "groups", "a second stream of the channel is saved too, and the page stays")
+    backInOptions()
+    check(m.optionsSub = "stream" and m.optionsList.jumpToItem = 0 and m.optionsList.content.getChild(0).title = "1  ·  KBZK  ·  720p   ★", "BACK: the streams again, on the one chosen, with its star")
     m.optionsList.itemSelected = 1
     onOptionSelected()
-    check(m.favorites.Count() = 1 and m.favorites[0].url = "s1", "OK on a saved stream removes only that one")
+    m.optionsList.itemSelected = 0
+    onOptionSelected()
+    check(m.favorites.Count() = 1 and m.favorites[0].url = "s1", "OK on a group the stream is in takes only that one out")
+    backInOptions()
     check(m.optionsList.jumpToItem = 1, "the page stays on the stream chosen")
+    backInOptions()
+    check(not m.optionsOverlay.visible, "and BACK there closes it")
     ' A channel saved whole (before streams could be) becomes the stream added.
-    m.favorites = [{ id: "CBS.us", name: "CBS", url: "s1", isRadio: false }]
-    toggleFavorite(withStream(cbs, 2))
+    useGroups([{ name: "Mix", radio: false, sort: "own", items: [{ id: "CBS.us", name: "CBS", url: "s1", isRadio: false }] }])
+    toggleFavorite(favoriteEntry(withStream(cbs, 2)), 0)
     check(m.favorites.Count() = 1 and m.favorites[0].url = "s3" and m.favorites[0].tied = true, "the stream takes the place of its channel saved whole")
     ' Played before its channel's list came (resumed, from Recent): saved as its stream once the list is there;
-    ' a channel saved whole is still that favorite, so * removes it.
+    ' a channel saved whole is still that favorite, so it can be taken out.
     resumed = { id: "CBS.us@KIRO", name: "CBS", url: "s3", meta: "US  ·  4 streams", isRadio: false }
     entry = favoriteEntry(resumed)
     check(entry.tied = true and entry.url = "s3" and entry.name = "CBS KIRO", "what plays without its streams known is saved as its stream")
@@ -1886,8 +1977,7 @@ sub checkStreamPlay()
     check(markerFlags("tv:CBS.us", "s4") = "fav|play" and markerFlags("tv:CBS.us", "s3") = "fav", "only the row of the stream playing is marked playing")
     check(streamOf("Stream 2 of 4")[1] = 4 and streamOf("Stream 2") = invalid and streamOf("Stream x of 4") = invalid, "a stream's place in its details")
     m.activeGroupType = savedType
-    m.favorites = []
-    m.favoriteKeys = NewKeySet()
+    useGroups([])
     m.current = invalid
     m.optionsFromList = invalid
     m.optionsOverlay.visible = false
@@ -1905,7 +1995,7 @@ sub checkStreamPlay()
     m.current = withStream(cbs, 0)
     m.fullscreen = true
     onOptionSelected()
-    check(m.browseOpens = 1 and not m.fullscreen and m.browseLoading, "Change channel from Favorites opens Search & browse")
+    check(m.browseOpens = 1 and not m.fullscreen and m.browseLoading, "Change channel from Groups opens Search & browse")
     check(m.focusedList and not m.focusListWhenLoaded, "and its list takes the highlight")
     m.fullscreen = true
     m.focusListWhenLoaded = false
@@ -1932,7 +2022,7 @@ sub checkStreamPlay()
     m.i18nMap = { "{0} streams": "{0} flussi" }
     check(LocMeta("US  ·  4 streams") = "United States  ·  4 flussi", "the number of streams is translated")
     m.i18nMap = { "Stream {0} of {1}": "Flusso {0} di {1}" }
-    check(LocMeta("US  ·  Stream 2 of 4  ·  East") = "United States  ·  Flusso 2 di 4  ·  East", "a favorite stream's place is translated")
+    check(LocMeta("US  ·  Stream 2 of 4  ·  East") = "United States  ·  Flusso 2 di 4  ·  East", "a saved stream's place is translated")
     m.i18nMap = invalid
 
     ' OK on a channel with several streams asks which one first.
@@ -2309,7 +2399,10 @@ sub checkFlags()
     check(m.nowMeta.translation[0] = 52 and m.nowMeta.width = 868, "the text moves over to make room")
     several = { name: "CBS", meta: "US  ·  General", streams: [{ url: "a" }, { url: "b" }], streamAt: 1 }
     showMetaLine(m.nowMeta, several)
-    check(not line.flag.visible and m.nowMeta.translation[0] = 0 and m.nowMeta.width = 920 and Left(m.nowMeta.text, 6) = "Stream", "no flag when the line names the stream instead")
+    check(line.flag.visible and line.flag.uri = "pkg:/images/flags/us.png" and m.nowMeta.text = "United States  ·  Stream 2 of 2  ·  Stream 2", "the stream played comes after the country and its flag: " + m.nowMeta.text)
+    several.meta = "General"
+    showMetaLine(m.nowMeta, several)
+    check(not line.flag.visible and m.nowMeta.translation[0] = 0 and m.nowMeta.width = 920 and Left(m.nowMeta.text, 6) = "Stream", "no flag when nothing says the country")
     showMetaLine(m.nowMeta, invalid)
     check(m.nowMeta.text = "" and not line.flag.visible, "nothing playing: an empty line")
 
@@ -2427,6 +2520,13 @@ sub resetTestOverlays()
     m.optionsOverlay = { visible: false }
     m.statsOverlay = { visible: false }
     m.countryOverlay = { visible: false }
+    ' The line for the time watched under the preview, and what moves down for it (as in MainScene.xml).
+    m.nowWatchedRow = { id: "nowWatchedRow", translation: [0, 96], visible: false }
+    m.nowWatched = { text: "" }
+    m.nowDivider = { id: "nowDivider", translation: [0, 106] }
+    m.listKeys = { id: "listKeys", translation: [0, 128] }
+    m.songBase = invalid
+    m.song = { url: "", title: "" }
 end sub
 
 ' Settings redraws its rows: nothing to see here.

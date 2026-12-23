@@ -113,6 +113,8 @@ sub executeFetch()
     else if parser <> ""
         fill(res, body, parser, arg, errMsg)
     end if
+    ' The download failed and an older copy came instead: the scene says so and asks again next time.
+    if m.gotOldCopy = true then res.old = true
     m.top.result = res
 end sub
 
@@ -127,35 +129,58 @@ end function
 ' (native, many times faster than ParseM3u) instead of parsing the playlist. keepRaw keeps the playlist too, for
 ' another request that reads it (tv_lang_index).
 function ChannelList(url as String, country as String, keepRaw as Boolean) as Dynamic
-    key = url + "#rows1 " + country
-    text = CacheRead(key, ChannelListAge(), m.top.newerThan)
-    if text <> ""
-        rows = ParseJson(text)
-        if type(rows) = "roArray" and rows.Count() > 0 then return rows
-    end if
+    key = url + "#rows2 " + country
+    rows = KeptRows(CacheRead(key, ChannelListAge(), m.top.newerThan))
+    if rows <> invalid then return rows
+    m.gotOldCopy = false
     if keepRaw then body = CachedGet(url, ChannelListAge(), false) else body = HttpGet(url)
-    if body = "" then return invalid
-    rows = ParseM3u(body, country)
+    rows = []
+    if body <> "" and not m.gotOldCopy then rows = ParseM3u(body, country)
+    if taskStopped() then return invalid
+    if rows.Count() = 0
+        ' The download failed: the rows kept before, however old, else those of an old playlist.
+        kept = KeptRows(OldCopy(key))
+        if kept <> invalid
+            m.gotOldCopy = true
+            return kept
+        end if
+        if m.gotOldCopy then rows = ParseM3u(body, country)
+        if rows.Count() = 0 or taskStopped() then return invalid
+    end if
     body = ""
-    if taskStopped() or rows.Count() = 0 then return invalid
     ' Folded first: the sort reads searchName. In order here, the scene's own A-Z sort finds nothing to do.
     FoldNames(rows)
     rows = SortedByName(rows, "name")
+    ' Rows of an old playlist aren't kept as new ones.
+    if m.gotOldCopy then return rows
     text = FormatJson(rows)
     if text <> "" then CacheWrite(key, text)
     return rows
 end function
 
-' Channels' or stations' names folded for search, A-Z and the letter jumps (searchName, letter), off the screen's thread.
+' A list's rows from its kept JSON; invalid when there are none.
+function KeptRows(text as String) as Dynamic
+    if text = "" then return invalid
+    rows = ParseJson(text)
+    if type(rows) = "roArray" and rows.Count() > 0 then return rows
+    return invalid
+end function
+
+' Channels' or stations' names and details folded for search, A-Z and the letter jumps (searchName, searchMeta,
+' letter), off the screen's thread.
 sub FoldNames(items as Object)
     for each c in items
         c.searchName = FoldSearchText(c.name)
+        c.searchMeta = FoldSearchText(c.meta)
         letterOf(c)
     end for
 end sub
 
 ' Puts what a request fetched into its result: the parsed items, or the error text when nothing came back.
-sub fill(res as Object, body as String, parser as String, arg as String, errMsg as String)
+' A song (now_playing) is always ok, its title in items: "" with failed: true when the stream couldn't be read
+' (no connection, no answer in time, a refusal, a redirect that leads nowhere: worth asking again), "" without
+' failed when the stream answered and sends no title.
+sub fill(res as Object, body as Dynamic, parser as String, arg as String, errMsg as String)
     if parser = "playlist"
         res.ok = true
         res.items = [PlaylistStream(body)]
@@ -169,7 +194,14 @@ sub fill(res as Object, body as String, parser as String, arg as String, errMsg 
     if parser = "song"
         ' "" is an answer too: the stream sent no title.
         res.ok = true
-        res.items = [body]
+        if body = invalid
+            res.failed = true
+            body = ""
+        end if
+        song = ParseSong(body)
+        res.items = [song.title]
+        res.art = song.art
+        res.sends = (body <> "")
         return
     end if
     if body = ""
@@ -259,19 +291,44 @@ end function
 
 ' Icecast and Shoutcast can interleave the song title with the audio when asked (Icy-MetaData).
 ' Only HTTP streams can use a plain socket. Keep HTTPS requests, including redirects, on TLS.
-function StreamSongTitle(url as String, headers as Object) as String
+' "" when the stream answers without a title; invalid when it couldn't be read.
+function StreamSongTitle(url as String, headers as Object) as Dynamic
     link = url
     for hop = 1 to 2
         u = UrlParts(link)
-        if u = invalid then return ""
+        if u = invalid then return invalid
         if u.secure then exit for
         got = SocketGet(u, headers, 80000)
         if got = invalid then exit for
         if got.location = "" then return got.title
-        link = got.location
+        link = ResolveLink(u, got.location)
     end for
-    if UrlParts(link) = invalid then return ""
-    return IcyTitle(RangeGet(link, headers))
+    if UrlParts(link) = invalid then return invalid
+    bytes = RangeGet(link, headers)
+    if bytes = invalid then return invalid
+    return IcyTitle(bytes)
+end function
+
+' Where a redirect leads: its Location, which may leave out the scheme, the host or the folder of the address that
+' was asked (u, its UrlParts).
+function ResolveLink(u as Object, location as String) as String
+    scheme = iifStr(u.secure, "https:", "http:")
+    if Left(location, 2) = "//" then return scheme + location
+    if Left(location, 1) = "/" then return scheme + "//" + HostWithPort(u) + location
+    if Instr(1, location, "://") > 0 then return location
+    path = u.path.Split("?")[0]
+    if Left(location, 1) <> "?"
+        while Right(path, 1) <> "/"
+            path = Left(path, Len(path) - 1)
+        end while
+    end if
+    return scheme + "//" + HostWithPort(u) + path + location
+end function
+
+' An address's host, with its port when that isn't the scheme's own.
+function HostWithPort(u as Object) as String
+    if u.port = iifInt(u.secure, 443, 80) then return u.host
+    return u.host + ":" + u.port.ToStr()
 end function
 
 ' Scheme, host, port and path of a link; invalid when it isn't http(s).
@@ -308,10 +365,8 @@ end function
 ' The request sent over the plain connection, with the stream's own headers.
 function SocketRequest(u as Object, headers as Object) as String
     nl = Chr(13) + Chr(10)
-    host = u.host
-    if u.port <> 80 then host = host + ":" + u.port.ToStr()
     sent = RequestHeaders(headers)
-    out = "GET " + u.path + " HTTP/1.0" + nl + "Host: " + host + nl + "Icy-MetaData: 1" + nl
+    out = "GET " + u.path + " HTTP/1.0" + nl + "Host: " + HostWithPort(u) + nl + "Icy-MetaData: 1" + nl
     for each name in sent
         if LCase(name) <> "host" and LCase(name) <> "icy-metadata" then out = out + name + ": " + sent[name] + nl
     end for
@@ -400,9 +455,50 @@ function SocketGet(u as Object, headers as Object, limit as Integer) as Dynamic
     return { title: title, location: head.location }
 end function
 
+' A song from the title its stream sent, read as in the Android app (RadioTrack): { title, art }. Most stations send
+' "Artist - Title"; iHeartRadio's pack the name, the kind of spot and the cover's address into it:
+' Artist - text="Song" song_spot="M" … amgArtworkURL="https://…", or title="Song",artist="Artist",url="song_spot="F" …".
+' art is "" unless the station sent a cover. An ad or a station's own spot is no song: both "".
+function ParseSong(raw as String) as Object
+    none = { title: "", art: "" }
+    q = Chr(34)
+    if CreateObject("roRegex", "^[\s-]*(adContext=" + q + "|text=" + q + "Spot Block)", "").IsMatch(raw) then return none
+    name = CreateObject("roRegex", "^(.*?)(^|[\s,])(text|title)=" + q + "([^" + q + "]*)" + q, "").Match(raw)
+    packed = CreateObject("roRegex", "(song_spot|MediaBaseId|amgArtworkURL|cartcutId|spotInstanceId)=" + q, "").IsMatch(raw)
+    if name.Count() < 5 or not packed then return { title: raw, art: "" }
+
+    ' Music is "M"; stations mark some songs otherwise, and those name a recording by its number.
+    spot = ExtractAttr(raw, "song_spot").Trim()
+    recording = CreateObject("roRegex", "(TPID|MediaBaseId|amgTrackId|itunesTrackId)=" + q + "[1-9][0-9]*" + q, "")
+    if spot <> "" and UCase(spot) <> "M" and not recording.IsMatch(raw) then return none
+
+    artist = SongText(ExtractAttr(raw, "artist"))
+    if artist = "" then artist = SongText(CreateObject("roRegex", "[\s-]+$", "").Replace(name[1], ""))
+    title = SongText(name[4])
+    if title = ""
+        title = artist
+    else if artist <> "" and Instr(1, LCase(title), LCase(artist)) = 0
+        title = artist + " - " + title
+    end if
+    ' Covers are asked for over HTTPS only (an address with a port stays as it is). iHeartRadio's stand-in for a
+    ' song without one isn't a cover.
+    art = CreateObject("roRegex", "^http://(?=[^/:]+/)", "").Replace(ExtractAttr(raw, "amgArtworkURL").Trim(), "https://")
+    if title = "" or not IsPublicHttps(art) or Instr(1, LCase(art), "assets.iheart.com/default/") > 0 then art = ""
+    return { title: title, art: art }
+end function
+
+' An https address on a named public server: no user name or password, no IP address, no name of the home network.
+' For addresses that anyone may have written (a station's title).
+function IsPublicHttps(url as String) as Boolean
+    ' The name's last part starts with a letter, which no IPv4 address does; IPv6 has "[" and ":".
+    host = CreateObject("roRegex", "^https://((?:[a-z0-9_-]+\.)+[a-z][a-z0-9-]*)(?::[0-9]+)?(?:[/?#]\S*)?$", "i").Match(url)
+    if host.Count() < 2 then return false
+    return not CreateObject("roRegex", "\.(local|localhost|lan|home|internal)$", "i").IsMatch(host[1])
+end function
+
 ' The first 64 KB of a stream from a server that honours a range (the transfer then ends); nothing from one
-' that sends on.
-function RangeGet(url as String, headers as Object) as Object
+' that answers without a range, invalid when no good answer came in time.
+function RangeGet(url as String, headers as Object) as Dynamic
     bytes = CreateObject("roByteArray")
     if taskStopped() then return bytes
     path = "tmp:/song.bin"
@@ -411,10 +507,13 @@ function RangeGet(url as String, headers as Object) as Object
     sent["Icy-MetaData"] = "1"
     sent["Range"] = "bytes=0-65535"
     xfer = NewTransfer(url, sent)
-    if not xfer.AsyncGetToFile(path) then return bytes
+    if not xfer.AsyncGetToFile(path) then return invalid
     msg = AwaitTransfer(xfer, 6000)
-    if msg <> invalid and msg.GetResponseCode() = 206 then bytes.ReadFile(path)
+    code = 0
+    if msg <> invalid then code = msg.GetResponseCode()
+    if code = 206 then bytes.ReadFile(path)
     DeleteFile(path)
+    if code < 200 or code >= 300 then return invalid
     return bytes
 end function
 
@@ -575,9 +674,13 @@ function GroupList(raw as String) as Object
     return out
 end function
 
-' A stream iptv-org marks as working only in some countries ("[Geo-blocked]" after its name).
+' A stream iptv-org marks as working only in some countries ("[Geo-blocked]" after its name, or with another
+' tag: "[Not 24/7;Geo-blocked]").
 function MarkedGeoBlocked(text as String) as Boolean
-    return Instr(1, LCase(text), "[geo-blocked]") > 0
+    ' Asked of every line of the catalog's playlists: most have no bracket at all.
+    if Instr(1, text, "[") = 0 then return false
+    if m.geoTagRe = invalid then m.geoTagRe = CreateObject("roRegex", "\[[^\]]*geo-blocked[^\]]*\]", "i")
+    return m.geoTagRe.IsMatch(text)
 end function
 
 ' A playlist line that is a stream's address.
@@ -597,7 +700,10 @@ function ParseM3u(body as String, defaultCountry as String) as Object
     groups = NewKeySet()
     lines = body.Split(Chr(10))
     cur = BlankM3uEntry()
-    resTags = ["(2160p)", "(1080p)", "(720p)", "(576p)", "(540p)", "(480p)", "(360p)", "(240p)"]
+    if m.sizeTagRe = invalid
+        m.sizeTagRe = CreateObject("roRegex", "\((\d+[pi])\)", "")
+        m.noteTagRe = CreateObject("roRegex", "\[[^\]]*(geo-blocked|not 24/7)[^\]]*\]", "i")
+    end if
     count = 0
 
     for each rawLine in lines
@@ -614,20 +720,18 @@ function ParseM3u(body as String, defaultCountry as String) as Object
                 cur.group = GroupList(ExtractAttr(line, "group-title")).Join(ValueSep())
                 cur.name = M3uName(line)
                 cur.geo = false
-                ' Tags after the name: "[Geo-blocked]", "[Not 24/7]", "(720p)".
+                ' Tags after the name: "[Geo-blocked]", "[Not 24/7]", "[Not 24/7;Geo-blocked]", "(720p)", "(1080i)".
                 if Instr(1, cur.name, "[") > 0
                     cur.geo = MarkedGeoBlocked(cur.name)
-                    cur.name = cur.name.Replace("[Geo-blocked]", "").Replace("[geo-blocked]", "").Replace("[Not 24/7]", "").Trim()
+                    cur.name = m.noteTagRe.ReplaceAll(cur.name, "").Trim()
                 end if
                 cur.res = ""
-                if Instr(1, cur.name, "p)") > 0
-                    for each rt in resTags
-                        if Instr(1, cur.name, rt) > 0
-                            cur.res = Mid(rt, 2, Len(rt) - 2)
-                            cur.name = cur.name.Replace(rt, "").Trim()
-                            exit for
-                        end if
-                    end for
+                if Instr(1, cur.name, "p)") > 0 or Instr(1, cur.name, "i)") > 0
+                    size = m.sizeTagRe.Match(cur.name)
+                    if size.Count() > 1
+                        cur.res = size[1]
+                        cur.name = m.sizeTagRe.ReplaceAll(cur.name, "").Trim()
+                    end if
                 end if
             else if Left(line, 27) = "#EXTVLCOPT:http-user-agent="
                 cur.agent = Mid(line, 28).Trim()
@@ -841,14 +945,12 @@ end function
 
 ' One attribute of an #EXT-X-STREAM-INF line, without quotes; "" when it isn't there.
 function levelAttr(line as String, name as String) as String
-    at = Instr(1, line, ":" + name + "=")
-    if at = 0 then at = Instr(1, line, "," + name + "=")
-    if at = 0 then return ""
-    v = Mid(line, at + Len(name) + 2)
-    if Left(v, 1) = Chr(34) then return Mid(v, 2, Instr(2, v, Chr(34)) - 2)
-    comma = Instr(1, v, ",")
-    if comma > 0 then v = Left(v, comma - 1)
-    return v
+    if m.levelRe = invalid then m.levelRe = {}
+    ' After the tag's ":" or a comma, spaces or not; the value is quoted, or ends at the next comma.
+    if m.levelRe[name] = invalid then m.levelRe[name] = CreateObject("roRegex", "[:,]\s*" + name + "\s*=\s*(" + Chr(34) + "[^" + Chr(34) + "]*|[^,]*)", "")
+    got = m.levelRe[name].Match(line)
+    if got.Count() < 2 then return ""
+    return got[1].Replace(Chr(34), "").Trim()
 end function
 
 ' The country codes that have a playlist, from the site's file list ("us.m3u"...); invalid when unknown.
@@ -1057,10 +1159,23 @@ function CachedGet(target as String, maxAge as Integer, radio as Boolean) as Str
         body = RadioGet(target)
     else
         body = HttpGet(target)
-        if taskStopped() or not ValidDirectory(target, body) then return ""
+        if not ValidDirectory(target, body) then body = ""
     end if
-    if body <> "" and not taskStopped() then CacheWrite(target, body)
+    if taskStopped() then return ""
+    if body <> ""
+        CacheWrite(target, body)
+        return body
+    end if
+    ' The download failed: the copy kept before, however old (even after a Refresh), rather than nothing.
+    body = OldCopy(target)
+    if not ValidDirectory(target, body) then return ""
+    m.gotOldCopy = true
     return body
+end function
+
+' The list kept for key whatever its age; "" when there is none.
+function OldCopy(key as String) as String
+    return CacheRead(key, 2147483647, 0)
 end function
 
 ' The app's folder on the cache drive (the lists are in lists/ inside it).

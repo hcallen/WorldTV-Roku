@@ -16,7 +16,7 @@
         <Label id="logoFallback" translation="[76, 31]" width="118" height="38"
                horizAlign="center" color="0x1E293BFF" font="font:SmallBoldSystemFont" />
         <Poster id="logoImg" translation="[85, 21]" width="100" height="58"
-                loadWidth="200" loadHeight="116" loadDisplayMode="scaleToFit" />
+                loadWidth="100" loadHeight="58" loadDisplayMode="scaleToFit" />
 
         <!-- Special row icon (Country / Add a channel) -->
         <Poster id="specialIcon" translation="[26, 28]" width="44" height="44"
@@ -32,6 +32,8 @@
 
         <Poster id="favIcon" translation="[828, 34]" width="32" height="32"
                 uri="pkg:/images/ui/ic_star_gold.png" visible="false" />
+        <Poster id="primeIcon" translation="[788, 34]" width="32" height="32"
+                uri="pkg:/images/ui/ic_prime.png" visible="false" />
         <Poster id="chevronIcon" translation="[828, 33]" width="34" height="34"
                 uri="pkg:/images/ui/ic_chevron.png" visible="false" />
     </children>

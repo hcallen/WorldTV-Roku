@@ -81,6 +81,12 @@
                 <!-- The song a station is playing, when it sends one: the lines below move down for it. -->
                 <Label id="nowSong" translation="[0, 96]" width="920" height="36" visible="false"
                        color="0x93C5FDFF" font="font:SmallBoldSystemFont" />
+                <!-- How long and how often it was watched, when the stats know: below the song, the rest moves down for it. -->
+                <Group id="nowWatchedRow" translation="[0, 96]" visible="false">
+                    <Poster translation="[0, 4]" width="28" height="28" uri="pkg:/images/ui/ic_recent.png" blendColor="0x94A3B8FF" />
+                    <Label id="nowWatched" translation="[40, 0]" width="880" height="36"
+                           color="0x94A3B8FF" font="font:SmallSystemFont" />
+                </Group>
                 <Rectangle id="nowDivider" translation="[0, 106]" width="920" height="2" color="0x1E293BFF" />
                 <KeyHints id="listKeys" translation="[0, 128]" column="true" />
             </Group>
@@ -102,6 +108,9 @@
                         loadWidth="152" loadHeight="152" loadDisplayMode="scaleToFit" />
                 <Poster id="radioFallbackIcon" translation="[400, 198]" width="120" height="120"
                         uri="pkg:/images/ui/ic_radio_large.png" />
+                <!-- The song's cover, in full screen only, where the logo is. -->
+                <Poster id="radioArt" translation="[832, 222]" width="256" height="256"
+                        loadWidth="256" loadHeight="256" loadDisplayMode="scaleToFit" visible="false" />
                 <Label id="radioStageName" translation="[260, 526]" width="1400" height="52"
                        horizAlign="center" color="0xF8FAFCFF" font="font:LargeBoldSystemFont" visible="false" />
                 <!-- The station's details, centred, with its country's flag before them. -->
@@ -133,7 +142,7 @@
             <KeyHints id="infoKeys" translation="[72, 248]" />
         </Group>
 
-        <!-- Stream health: playback readings in full screen, top right (Options turns them on) -->
+        <!-- Stream health: playback readings in full screen, in a corner (Options turns them on) -->
         <Group id="healthTile" visible="false">
             <Poster id="healthBg" uri="pkg:/images/ui/drawer_panel.9.png" opacity="0.9" />
             <Label id="healthTitle" translation="[28, 22]" height="40" color="0xF8FAFCFF" font="font:SmallBoldSystemFont" />
@@ -197,17 +206,41 @@
                 <StatCard id="statSaved" translation="[600, 0]" />
             </Group>
 
-            <Label id="statMostPlayedHdr" translation="[526, 298]" width="840" height="28"
+            <!-- The last 14 days, today on the right: TV and radio on top of each other (showDayBars), and days in a row -->
+            <Group translation="[520, 292]">
+                <Poster width="580" height="268" uri="pkg:/images/ui/card_idle.9.png" />
+                <Label id="statDaysHdr" translation="[22, 18]" width="300" height="24"
+                       color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
+                <LayoutGroup translation="[558, 30]" layoutDirection="horiz" horizAlignment="right"
+                             vertAlignment="center" itemSpacings="[8, 24, 8]">
+                    <Rectangle width="14" height="14" color="0x60A5FAFF" />
+                    <Label id="statTvKey" color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+                    <Rectangle width="14" height="14" color="0xE0A33AFF" />
+                    <Label id="statRadioKey" color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+                </LayoutGroup>
+                <Label id="statMarkTop" translation="[14, 56]" width="56" height="24" horizAlign="right" vertAlign="center"
+                       color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+                <Label id="statMarkMid" translation="[14, 132]" width="56" height="24" horizAlign="right" vertAlign="center"
+                       color="0x8B9BB2FF" font="font:SmallestSystemFont" />
+                <Rectangle translation="[82, 68]" width="476" height="2" color="0x1E293BFF" />
+                <Rectangle translation="[82, 144]" width="476" height="2" color="0x1E293BFF" />
+                <Rectangle translation="[82, 220]" width="476" height="2" color="0x334155FF" />
+                <Group id="statBars" translation="[82, 68]" />
+                <StatCard id="statStreak" translation="[600, 0]" />
+                <StatCard id="statLongest" translation="[600, 144]" />
+            </Group>
+
+            <Label id="statMostPlayedHdr" translation="[526, 586]" width="840" height="28"
                    text="YOUR MOST PLAYED" color="0x6E7E94FF" font="font:SmallestBoldSystemFont" />
-            <MarkupList id="statsList" translation="[520, 336]"
+            <MarkupList id="statsList" translation="[520, 624]"
                         itemComponentName="ChannelItem"
                         itemSize="[880, 98]"
                         itemSpacing="[0, 6]"
-                        numRows="6"
+                        numRows="4"
                         vertFocusAnimationStyle="floatingFocus"
-                        clippingRect="[0, 0, 880, 618]"
+                        clippingRect="[0, 0, 880, 410]"
                         drawFocusFeedback="false" />
-            <Label id="statsEmpty" translation="[520, 440]" width="880" height="80"
+            <Label id="statsEmpty" translation="[520, 680]" width="880" height="80"
                    horizAlign="center" text="Play some channels or radio stations to see your stats here."
                    color="0x8B9BB2FF" font="font:SmallSystemFont" visible="false" />
         </Group>
@@ -264,6 +297,7 @@
         <Timer id="watchTimer" duration="60" repeat="false" />
         <Timer id="loadTimer" duration="15" repeat="false" />
         <Timer id="freezeTimer" duration="2" repeat="true" />
+        <Timer id="primeTimer" repeat="false" />
         <Timer id="letterTimer" duration="0.8" />
         <Timer id="holdTimer" duration="0.25" repeat="true" />
     </children>
