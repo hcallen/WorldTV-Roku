@@ -1,79 +1,80 @@
 # WorldTV for Roku
 
-Free live TV and radio from around the world, for Roku TVs and Roku streaming players.
+**Free live TV and radio from around the world, built for the Roku remote, on Roku TVs and Roku streaming players.**
 
-> Have a Google TV, Android TV or Fire TV? There's a separate app for those at [hcallen/WorldTV](https://github.com/hcallen/WorldTV).
+> **Google TV, Android TV or Fire TV user?** There is a separate app for those at **[hcallen/WorldTV](https://github.com/hcallen/WorldTV)**.
 
-WorldTV for Roku is a small native Roku app that plays public TV channels and internet radio stations from every country. It has the WorldTV features that a Roku can support. You can search and filter by country and category, or add your own stream links.
+WorldTV for Roku is a lightweight native Roku app that plays public live TV channels and internet radio stations from every country. It has the WorldTV features that a Roku can support. Search and browse by country and category, or add your own stream links.
 
 > [!IMPORTANT]
-> WorldTV hosts no video or audio. It only plays publicly listed streams.
+> **WorldTV hosts no video or audio; it only plays publicly listed streams.**
 
 ![Search & browse showing Travel channels in the United States, with the left menu, the filters, a live preview and the on-screen key hints](docs/screenshots/guide.jpg)
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with their flags, how many channels each has, a prime-time mark and the letter U while jumping by letter" width="100%"><br>Jump from letter to letter in long lists such as the countries</td>
-<td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br>See how many channels each filter choice would list</td>
+<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with their flags, how many channels each has, a prime-time mark and the letter U while jumping by letter" width="100%"><br><b>Countries (A-Z):</b> press ◀ ▶ or hold ▲ ▼ to jump from letter to letter</td>
+<td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br><b>Filters:</b> each choice shows how many channels it would list</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for nature with the United States chosen: three channels, one playing in the preview" width="100%"><br>Search within the filters you've chosen</td>
-<td width="50%" valign="top"><img src="docs/screenshots/groups.jpg" alt="A group named Nature with five channels and its Sort, Edit and Random buttons" width="100%"><br>Save channels in groups you can sort, edit and play at random. <code>*</code> on a channel adds it</td>
+<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for nature with the United States chosen: three channels, one playing in the preview" width="100%"><br><b>Search:</b> finds countries and channels, within the filters you chose</td>
+<td width="50%" valign="top"><img src="docs/screenshots/groups.jpg" alt="A group named Nature with five channels and its Sort, Edit and Random buttons" width="100%"><br><b>Groups:</b> press <code>*</code> on a channel to add it to a group</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/radio.jpg" alt="Jazz stations in the United States with their logos" width="100%"><br>Browse radio stations by country, genre and language</td>
-<td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork, the song playing and the station info" width="100%"><br>See the station's artwork, the current song and a clock while radio plays</td>
+<td width="50%" valign="top"><img src="docs/screenshots/radio.jpg" alt="Jazz stations in the United States with their logos" width="100%"><br><b>Radio:</b> stations by country, genre and language</td>
+<td width="50%" valign="top"><img src="docs/screenshots/radio-playing.jpg" alt="A radio station in full screen with its artwork, the song playing and the station info" width="100%"><br><b>Full-screen radio:</b> artwork, the song and a clock</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/options.jpg" alt="The options drawer over a station in full screen" width="100%"><br>Hold OK in full screen to change station, manage groups, set a sleep timer or show stream health</td>
-<td width="50%" valign="top"><img src="docs/screenshots/my-channels.jpg" alt="My channels with three added channels and the Add a channel row" width="100%"><br>Add your own stream links in My channels</td>
+<td width="50%" valign="top"><img src="docs/screenshots/options.jpg" alt="The options drawer over a station in full screen" width="100%"><br><b>Options:</b> hold OK in full screen</td>
+<td width="50%" valign="top"><img src="docs/screenshots/my-channels.jpg" alt="My channels with three added channels and the Add a channel row" width="100%"><br><b>My channels:</b> your own stream links</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, a 14-day chart, streaks and most-played channels" width="100%"><br>Follow your watching in Stats, with a 14-day chart, streaks and your most-played channels</td>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br>Change how WorldTV plays and browses in Settings</td>
+<td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, a 14-day chart, streaks and most-played channels" width="100%"><br><b>Stats:</b> a 14-day chart, streaks and most-played channels</td>
+<td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br><b>Settings:</b> sections on the left, choices on the right</td>
 </tr>
 </table>
 
 ## Features
 
 ### Watching and listening
-- Thousands of public TV channels from [iptv-org](https://github.com/iptv-org/iptv), and the most popular radio stations in every country from [radio-browser.info](https://www.radio-browser.info), with a search across all of its stations.
-- On stations that send them, you see the song that's playing, with its cover in full screen.
-- Press OK to preview a channel or station beside the list, with or without sound. OK again, or ▶, opens full screen.
-- In full screen, ▲ and ▼ change channels and skip the ones that don't work. The replay button goes back to the previous channel.
-- A channel with several streams is one row. OK asks which stream to play, and if that one doesn't work, the next one plays.
-- Quality and audio tracks are in the options drawer.
-- Stream health shows picture size, bitrate, codecs, connection speed and time spent buffering, in full screen, in the corner you choose. You turn it on in the options drawer.
-- Stalled or frozen streams are reloaded. You choose how long to wait for one that doesn't load.
-- Streams that failed last time can be left out of the lists, and you choose how long before they're tried again.
-- Region-locked channels are marked in the lists, and you can hide them.
-- Closed captions can be switched on while watching or in Settings.
-- A sleep timer stops playback after 15 to 90 minutes.
-- WorldTV opens with the menu or with what was playing, in TV, in Radio or where you left off.
+- **Live TV:** thousands of public channels from [iptv-org](https://github.com/iptv-org/iptv).
+- **Radio:** the most popular stations in every country from [radio-browser.info](https://www.radio-browser.info), plus a search across all of them.
+- **Song titles and album art:** the song that's playing, with its cover in full screen, on stations that send them.
+- **Live preview:** press OK to preview a channel or station, with or without sound. Press OK again or ▶ for full screen.
+- **Channel surfing:** press ▲ or ▼ in full screen to change channels, skipping broken ones. The replay button goes back to the previous channel.
+- **Channels with several streams:** one row each. OK asks which stream to play, and if one doesn't work, the next one plays.
+- **Quality and audio tracks:** pick them in the options drawer.
+- **Stream health:** picture size, bitrate, codecs, connection speed and time spent buffering, shown in full screen in the corner you choose. Turn it on in the options drawer.
+- **Automatic recovery:** stalled or frozen streams are reloaded. You choose how long to wait for one that doesn't load.
+- **Hide streams that failed:** leave out what didn't work last time. You choose how long before they're tried again.
+- **Region-locked channels:** marked in the lists, and hidden if you like.
+- **Closed captions:** switch them on while watching or in Settings.
+- **Sleep timer:** stops playback after 15 to 90 minutes.
+- **Start-up:** opens with the menu or with what was playing, in TV, Radio or where you left off.
 
 ### Finding things
-- Search & browse goes by name, country, category and broadcast language. A search keeps to the filters you've chosen, and **Clear** resets them all.
-- Every TV country, category and language shows how many channels it would list with your other filters. A country's radio genres and languages do too.
-- Countries (A-Z) lists every country with its flag, which is also shown beside each channel's country.
-- Hold ▲ or ▼ to jump from letter to letter in any A to Z list, filter choices included. The replay button goes back to the filters.
-- Groups are your own TV and radio lists, down to the exact stream of a channel. Each group can be in your own order, A to Z, or sorted by what you watch most often or longest.
-- Prime time shows where it's prime time right now and can narrow browsing to those countries. You set the hours.
-- Recent lists the last channels and stations you played.
-- Popular worldwide lists the stations most listened to right now.
-- Random plays something from the list you're looking at.
-- My channels and My stations take your own stream links.
+- **🔍 Search & browse:** by name, country, category and broadcast language. A search keeps to the filters you've chosen. **Clear** resets them all.
+- **Filter counts:** every TV country, category and language shows how many channels it would list with your other filters. So do a country's radio genres and languages.
+- **🌍 Countries (A-Z):** every country with its flag, which is also shown beside each channel's country.
+- **Long lists:** hold ▲ or ▼ to jump from letter to letter in every A–Z list, filter choices included. The replay button goes back to the filters.
+- **⭐ Groups:** your own TV and radio lists, such as nature, kids or jazz, down to the exact stream you want. Sort each one your way: custom, A–Z, or by what you watch most often or longest.
+- **🌇 Prime time:** see where it's prime time right now, and browse only those countries. You choose the hours.
+- **🕘 Recent:** the last channels and stations you played.
+- **📈 Popular worldwide:** the stations most listened to right now.
+- **🎲 Random:** plays something from the list you're looking at.
+- **➕ My channels / My stations:** add your own stream links.
 
-### With a remote
-- Key hints on each screen say what the buttons do there.
-- Moving only highlights. Nothing changes until you press OK.
-- The menu folds away while you browse, which leaves more room for the list.
-- Long names scroll on the highlighted row.
+### Made for a remote
+- **Key hints** on screen show what each button does where you are.
+- **Nothing changes by accident:** moving only highlights; OK chooses.
+- **More room for the list:** the menu folds away while you browse.
+- **Long names scroll** on the highlighted row.
 
-### Everything else
-- Stats cover TV and radio time, a 14-day chart, streaks, most-played channels and countries explored. All of it stays on the Roku. The preview shows how long and how often you've watched what's playing.
-- The menus come in 7 languages: English, Español, Français, Deutsch, Português, Italiano and Bahasa Indonesia.
-- WorldTV tells you when a new version is out, and you install it the same way as the first one. The check can be turned off in **Settings → About & updates**.
-- There are no accounts, ads or tracking.
+### Stats, languages and more
+- **📊 Stats:** TV and radio time, a 14-day chart, streaks, most-played channels and countries explored, all kept on the Roku. The preview shows how long and how often you've watched what's playing.
+- **7 menu languages:** English, Español, Français, Deutsch, Português, Italiano and Bahasa Indonesia.
+- **Updates:** WorldTV tells you when a new version is out. You can turn the check off in **Settings → About & updates**. A Roku app can't install its own updates, so you install the new version the same way as the first one.
+- **Private:** no accounts, ads or tracking.
 
 ## Install
 
@@ -133,15 +134,15 @@ If you fork this repository, GitHub Actions publishes a release from every push 
 
 ## Privacy
 
-- WorldTV has no accounts, ads or tracking, and collects no data about you.
-- Your settings, groups, own channels, Recent and stats stay on the Roku. **Settings → Data** clears groups, Recent and stats.
-- Channel lists come from iptv-org (on GitHub) and from radio-browser.info, which also receives your radio searches. Streams, logos and song artwork come from their own servers, and the update check goes to GitHub. Like any website, these services can see your internet address.
+- **No accounts, ads or tracking:** WorldTV collects no data about you.
+- **Kept on the Roku:** settings, groups, your channels, Recent and stats stay there. **Settings → Data** clears groups, Recent and stats.
+- **Over the internet:** channel lists come from iptv-org (on GitHub) and radio-browser.info, which also receives radio searches. Streams, logos and song artwork come from their own servers, and the update check goes to GitHub. Like any website, these services can see your internet address.
 
 ## Notes
 
-- Country names in English follow the data sources (Turkiye, for example). Search also accepts other familiar names such as "turkey", "czechia" and "holland".
-- The translations are in [`i18n_data.brs`](source/i18n_data.brs). Corrections are welcome.
-- The lists are kept on the Roku for 12 hours (country lists for a week), so they open quickly. **Refresh channel list** or **Refresh stations** at the bottom of the menu fetches them again, and so does **Settings → Data → Refresh lists now**.
+- **Country names** in English follow the data sources (for example, Turkiye). Search also accepts other familiar names ("turkey", "czechia", "holland").
+- **Translations** live in [`i18n_data.brs`](source/i18n_data.brs); corrections are welcome.
+- **Lists** are kept on the Roku for 12 hours (country lists for a week), so they open quickly. **Refresh channel list** or **Refresh stations** at the bottom of the menu fetches them again, and so does **Settings → Data → Refresh lists now**.
 
 ## Credits
 
