@@ -9,8 +9,6 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 > [!IMPORTANT]
 > **WorldTV hosts no video or audio; it only plays publicly listed streams.**
 
-Some channels will be offline or blocked in your region.
-
 ![Search & browse showing Travel channels in the United States, with the left menu, the filters, a live preview and the on-screen key hints](docs/screenshots/guide.jpg)
 
 <table>
@@ -42,20 +40,21 @@ Some channels will be offline or blocked in your region.
 - **Live TV:** thousands of public channels from [iptv-org](https://github.com/iptv-org/iptv).
 - **Radio:** the most popular stations in every country from [radio-browser.info](https://www.radio-browser.info), plus a search across all of them.
 - **Song titles and album art:** the song that's playing, with its cover in full screen, on stations that send them.
-- **Live preview:** press OK to preview a channel or station. Press OK again or ▶ for full screen.
+- **Live preview:** press OK to preview a channel or station, with or without sound. Press OK again or ▶ for full screen.
 - **Channel surfing:** press ▲ or ▼ in full screen to change channels, skipping broken ones. The replay button goes back to the previous channel.
 - **Channels with several streams:** one row each. OK asks which stream to play, and if one doesn't work, the next one plays.
 - **Quality and audio tracks:** pick them in the options drawer.
 - **Stream health:** picture size, bitrate, codecs, connection speed and time spent buffering, shown in full screen in the corner you choose. Turn it on in the options drawer.
 - **Automatic recovery:** stalled or frozen streams are reloaded. You choose how long to wait for one that doesn't load.
 - **Hide streams that failed:** leave out what didn't work last time. You choose how long before they're tried again.
+- **Region-locked channels:** marked in the lists, and hidden if you like.
 - **Closed captions:** switch them on while watching or in Settings.
 - **Sleep timer:** stops playback after 15 to 90 minutes.
 - **Start-up:** opens with the menu or with what was playing, in TV, Radio or where you left off.
 
 ### Finding things
 - **🔍 Search & browse:** by name, country, category and broadcast language. A search keeps to the filters you've chosen. **Clear** resets them all.
-- **Filter counts:** every TV country, category and language, and every radio genre and language, shows how many channels or stations it would list with your other filters.
+- **Filter counts:** every TV country, category and language shows how many channels it would list with your other filters. So do a country's radio genres and languages.
 - **🌍 Countries (A-Z):** every country with its flag, which is also shown beside each channel's country.
 - **Long lists:** hold ▲ or ▼ to jump from letter to letter in every A–Z list, filter choices included. The replay button goes back to the filters.
 - **⭐ Groups:** your own TV and radio lists, such as nature, kids or jazz, down to the exact stream you want. Sort each one your way: custom, A–Z, or by what you watch most often or longest.
@@ -75,6 +74,7 @@ Some channels will be offline or blocked in your region.
 - **📊 Stats:** TV and radio time, a 14-day chart, streaks, most-played channels and countries explored, all kept on the Roku. The preview shows how long and how often you've watched what's playing.
 - **7 menu languages:** English, Español, Français, Deutsch, Português, Italiano and Bahasa Indonesia.
 - **Updates:** WorldTV tells you when a new version is out. You can turn the check off in **Settings → About & updates**. A Roku app can't install its own updates, so you install the new version the same way as the first one.
+- **Private:** no accounts, ads or tracking.
 
 ## Install
 
@@ -128,13 +128,18 @@ cp .env.example .env   # then fill in your Roku's address and password
 tar -a -c -f WorldTV-Roku.zip manifest source components images
 ```
 
-To run the tests, install Python 3 and the BrightScript interpreter (`npm install -g brs@0.45.0`), then run `python3 tests/run.py` (on Windows, `python tests\run.py`).
+To run the tests on a Mac or Linux, install Python 3 and the BrightScript interpreter (`npm install -g brs@0.45.0`), then run `python3 tests/run.py`.
 
 If you fork this repository, GitHub Actions publishes a release from every push to `main`. Point the update check in `components/FetchTask.brs` at your repository.
 
+## Privacy
+
+- **No accounts, ads or tracking:** WorldTV collects no data about you.
+- **Kept on the Roku:** settings, groups, your channels, Recent and stats stay there. **Settings → Data** clears groups, Recent and stats.
+- **Over the internet:** channel lists come from iptv-org (on GitHub) and radio-browser.info, which also receives radio searches. Streams, logos and song artwork come from their own servers, and the update check goes to GitHub. Like any website, these services can see your internet address.
+
 ## Notes
 
-- **Privacy** — WorldTV stores settings, groups, Recent, stats and your channels on the Roku. It connects to channel directories, logo, song artwork and stream providers, and GitHub for updates. Radio searches go to radio-browser.info.
 - **Country names** in English follow the data sources (for example, Turkiye). Search also accepts other familiar names ("turkey", "czechia", "holland").
 - **Translations** live in [`i18n_data.brs`](source/i18n_data.brs); corrections are welcome.
 - **Lists** are kept on the Roku for 12 hours (country lists for a week), so they open quickly. **Refresh channel list** or **Refresh stations** at the bottom of the menu fetches them again, and so does **Settings → Data → Refresh lists now**.
