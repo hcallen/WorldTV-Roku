@@ -53,16 +53,16 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 - **Start-up:** opens with the menu or with what was playing, in TV, Radio or where you left off.
 
 ### Finding things
-- **🔍 Search & browse:** by name, country, category and broadcast language. A search keeps to the filters you've chosen. **Clear** resets them all.
+- **Search & browse:** by name, country, category and broadcast language. A search keeps to the filters you've chosen. **Clear** resets them all.
 - **Filter counts:** every TV country, category and language shows how many channels it would list with your other filters. So do a country's radio genres and languages.
-- **🌍 Countries (A-Z):** every country with its flag, which is also shown beside each channel's country.
+- **Countries (A-Z):** every country with its flag, which is also shown beside each channel's country.
 - **Long lists:** hold ▲ or ▼ to jump from letter to letter in every A–Z list, filter choices included. The replay button goes back to the filters.
-- **⭐ Groups:** your own TV and radio lists, such as nature, kids or jazz, down to the exact stream you want. Sort each one your way: custom, A–Z, or by what you watch most often or longest.
-- **🌇 Prime time:** see where it's prime time right now, and browse only those countries. You choose the hours.
-- **🕘 Recent:** the last channels and stations you played.
-- **📈 Popular worldwide:** the stations most listened to right now.
-- **🎲 Random:** plays something from the list you're looking at.
-- **➕ My channels / My stations:** add your own stream links.
+- **Groups:** your own TV and radio lists, such as nature, kids or jazz, down to the exact stream you want. Sort each one your way: custom, A–Z, or by what you watch most often or longest.
+- **Prime time:** see where it's prime time right now, and browse only those countries. You choose the hours.
+- **Recent:** the last channels and stations you played.
+- **Popular worldwide:** the stations most listened to right now.
+- **Random:** plays something from the list you're looking at.
+- **My channels / My stations:** add your own stream links.
 
 ### Made for a remote
 - **Key hints** on screen show what each button does where you are.
@@ -71,7 +71,7 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 - **Long names scroll** on the highlighted row.
 
 ### Stats, languages and more
-- **📊 Stats:** TV and radio time, a 14-day chart, streaks, most-played channels and countries explored, all kept on the Roku. The preview shows how long and how often you've watched what's playing.
+- **Stats:** TV and radio time, a 14-day chart, streaks, most-played channels and countries explored, all kept on the Roku. The preview shows how long and how often you've watched what's playing.
 - **7 menu languages:** English, Español, Français, Deutsch, Português, Italiano and Bahasa Indonesia.
 - **Updates:** WorldTV tells you when a new version is out. You can turn the check off in **Settings → About & updates**. A Roku app can't install its own updates, so you install the new version the same way as the first one.
 - **Private:** no accounts, ads or tracking.
