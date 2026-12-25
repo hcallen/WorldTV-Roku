@@ -17,7 +17,7 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 <td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br><b>Filters:</b> Each choice shows how many channels it would list</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for nature with the United States chosen: Three channels, one playing in the preview" width="100%"><br><b>Search:</b> Finds countries and channels, within the filters you chose</td>
+<td width="50%" valign="top"><img src="docs/screenshots/search.jpg" alt="Search results for nature with the United States chosen: Three channels, one playing in the preview" width="100%"><br><b>Search:</b> Search by name, within the filters you chose</td>
 <td width="50%" valign="top"><img src="docs/screenshots/groups.jpg" alt="A group named Nature with five channels and its Sort, Edit and Random buttons" width="100%"><br><b>Groups:</b> Your own lists, each with Sort, Edit and Random; press <code>*</code> on a channel to add it to one</td>
 </tr>
 <tr>
