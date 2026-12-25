@@ -30,7 +30,7 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/stats.jpg" alt="Stats with the time tuned in, a 14-day chart, streaks and most-played channels" width="100%"><br><b>Stats:</b> Time tuned in, a 14-day chart, streaks and most-played channels</td>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br><b>Settings:</b> Playback choices such as the sleep timer, stream health and closed captions</td>
+<td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="The Playback section of Settings" width="100%"><br><b>Settings:</b> Grouped into sections, with choices such as the sleep timer, stream health and closed captions</td>
 </tr>
 </table>
 
