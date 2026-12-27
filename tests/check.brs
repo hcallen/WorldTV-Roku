@@ -155,6 +155,7 @@ sub Main()
     m.randomMode = true
     m.sleepEndEpoch = 1
     m.watchDirtyMins = 0
+    m.failureTold = {}
     m.videoPlayer = { state: "none" }
     m.audioPlayer = { state: "none" }
     m.sleepTimer = {}
@@ -230,6 +231,7 @@ sub Main()
     checkDataFixes2()
     checkPerfFixes2()
     checkPlayerFixes2()
+    checkStreamFixes()
     checkBrowseFixes2()
     checkStatsFeatures()
     checkPrimeTime()
@@ -1486,6 +1488,7 @@ sub checkKeyHints()
     savedAudio = m.audioPlayer
     m.current = { name: "Jazz", url: "https://example.org/j.mp3", isRadio: true }
     m.sleepEnded = true ' only the hints: handlePlayerState leaves a stopped player alone
+    m.loaded = { link: m.current.url, kind: "mp3", sure: false } ' the player holds it
     for each st in ["buffering", "playing", "stopped"]
         m.audioPlayer = { state: st }
         onAudioState()
@@ -1496,6 +1499,7 @@ sub checkKeyHints()
         check(stars = iifInt(st = "stopped", 1, 0), "the * hint while a station is " + st + ": " + stars.ToStr())
     end for
     m.sleepEnded = false
+    m.loaded = invalid
     m.audioPlayer = savedAudio
     m.channelList = savedList
     m.shownCountries = savedCountries
@@ -2414,6 +2418,20 @@ sub checkFlags()
     check(m.radioStageMeta.width = 1400 - 52, "a line too long for the page is cut short, the flag included")
     showMetaLine(m.radioStageMeta, one)
     check(m.radioStageMeta.width = 0, "the next station's line is as wide as its own text again")
+    ' Its row keeps a hidden flag's room and the gap after it (and a picture with no width is as wide as its file):
+    ' without a flag there is neither, nor a file, so the text alone is centred.
+    check(stage.flag.width = 40 and stage.row.itemSpacings[0] = 12, "with a flag: its width and the gap after it")
+    showMetaLine(m.radioStageMeta, { name: "Own", meta: "My station" })
+    check(m.radioStageMeta.text = "My station" and not stage.flag.visible, "a station of your own has no flag")
+    check(stage.flag.width = 0 and stage.flag.uri = "" and stage.row.itemSpacings[0] = 0, "a hidden flag takes no room in the centred row")
+    ' A mark on the gap the row was given: a gap set again would be a new one, without it.
+    stage.row.itemSpacings.Push(-1)
+    showMetaLine(m.radioStageMeta, { name: "Other", meta: "My station" })
+    check(stage.row.itemSpacings.Count() = 2, "the row isn't laid out again for the next station without a flag")
+    showMetaLine(m.radioStageMeta, one)
+    check(stage.flag.visible and stage.flag.width = 40 and stage.flag.uri = "pkg:/images/flags/fi.png" and stage.row.itemSpacings[0] = 12, "and it is all back with the next flag")
+    showMetaLine(m.radioStageMeta, long)
+    check(m.radioStageMeta.width = 1400 - 52, "a long line still leaves the flag its room")
 end sub
 
 ' The preview's and full screen's details lines, each with its flag (showMetaLine).
@@ -2425,7 +2443,7 @@ sub stubMetaLines()
         return { width: Len(m.text) * 20 }
     end function }
     m.metaLines = {
-        radioStageMeta: { flag: { uri: "", visible: false, width: 40 }, w: 1400, centered: true }
+        radioStageMeta: { flag: { uri: "", visible: false, width: 40 }, w: 1400, centered: true, flagWidth: 40, row: { itemSpacings: [12] } }
         nowMeta: { flag: { uri: "", visible: false, translation: [0, 58], width: 40 }, x: 0, w: 920 }
         infoMeta: { flag: { uri: "", visible: false, translation: [72, 183], width: 40 }, x: 72, w: 1776 }
     }

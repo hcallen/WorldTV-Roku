@@ -12,7 +12,25 @@ sub Main()
     checkRandomRunsOut()
     checkWatchedAsTuned()
     checkNameOutlivesOptions()
+    checkPlayWhileLinkIsRead()
     print "Checks passed"
+end sub
+
+' The Play key while a channel's playlist link is still read: the player holds the stream before, which mustn't
+' start again under this channel's name.
+sub checkPlayWhileLinkIsRead()
+    freshPlayer()
+    playChannel(m.abc, 0, true)
+    m.videoPlayer.state = "stopped"
+    m.videoPlayer.control = ""
+    m.loaded = invalid
+    check(onKeyEvent("play", true) and m.videoPlayer.control = "", "Play while the link is read doesn't start what the player still holds")
+    m.loaded = { link: "a", kind: "hls", sure: true }
+    onKeyEvent("play", true)
+    check(m.videoPlayer.control = "play", "once its stream is handed over, Play starts it")
+    m.videoPlayer.state = "playing"
+    onKeyEvent("play", true)
+    check(m.videoPlayer.control = "stop" and m.playerStatus.text = "Paused", "and pauses it while it plays")
 end sub
 
 ' Loading in the player: only what the scene does around it.

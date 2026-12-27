@@ -348,6 +348,7 @@ functions += ["useGroups", "saveNewGroups", "groupShown", "modeGroups", "groupNa
               "renameGroup", "resortGroup", "groupRow", "onAddDialogButton", "onAddDialogClosed", "leaveAddDialog", "onChipSelected", "focusUnder", "relinkPlaylist", "refilterList", "refilterFailed"]
 functions += ["noneFoundText", "onInfoTimer", "setInfoBar", "veilHealth"]
 functions += ["metaOf", "statDetails"]
+functions += ["anotherKind", "streamKind", "linkEnding", "toldTwice", "notItsOwn", "onVideoState"]
 # The channel info is shown and put away in one place only, where a station's stream health makes way for it.
 assert not re.search(r"(?m)^\s*(if .* then )?m\.infoBar\.visible = ", scene) and scene.count("showNode(m.infoBar") == 1 and "showNode(m.infoBar, shown)" in body_of(scene, "setInfoBar", "sub"), "only setInfoBar shows or hides the channel info"
 functions = list(dict.fromkeys(functions))
@@ -389,8 +390,9 @@ storage += f"\nfunction infoNameStarts() as Integer\n    return {info_bar_y + in
 assert "refreshRowHints()" in body_of(scene, "setListRows"), "setListRows refreshes the row's keys"
 
 assert "syncPrime()" in body_of(scene, "setListRows"), "new rows start or stop following prime time"
-# Stand-ins in the brs checks too: check_feat_groups.brs and check_feat_small.brs run the real ones under other names.
-for name in ("setListRows", "openOptions", "showSettingsSection"):
+# Stand-ins in the brs checks too: check_feat_groups.brs, check_feat_small.brs and check_fix_streams.brs run the real
+# ones under other names.
+for name in ("setListRows", "openOptions", "showSettingsSection", "startCurrentStream"):
     storage += "\n" + body_of(scene, name).replace(f"sub {name}(", f"sub real_{name}(") + "\n"
 
 def on_roku(text):
@@ -402,7 +404,7 @@ with tempfile.TemporaryDirectory() as folder:
     path = Path(folder)
     (path / "components").mkdir()
     script = path / "suite.brs"
-    checks = ["check", "check_fetch", "check_player", "check_browse", "check_fix_data", "check_fix_perf", "check_fix_player", "check_fix_browse", "check_feat_stats", "check_feat_prime", "check_feat_small", "check_feat_groups"]
+    checks = ["check", "check_fetch", "check_player", "check_browse", "check_fix_data", "check_fix_perf", "check_fix_player", "check_fix_browse", "check_feat_stats", "check_feat_prime", "check_feat_small", "check_feat_groups", "check_fix_streams"]
     script.write_text(on_roku(storage + "\n".join((root / f"tests/{name}.brs").read_text() for name in checks)))
     # The second suite runs the scene's own playChannel, enterFullscreen and onKeyEvent, which the first stands in for:
     # everything the scene has, but for what the suite's file defines itself.

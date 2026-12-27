@@ -50,11 +50,12 @@ sub init()
     m.infoBar = m.top.findNode("infoBar")
     m.infoName = m.top.findNode("infoName")
     m.infoMeta = m.top.findNode("infoMeta")
+    stageFlag = m.top.findNode("radioStageFlag")
     ' Where the details lines start and how wide they are without a flag before them (showMetaLine).
     m.metaLines = {
         nowMeta: { flag: m.top.findNode("nowMetaFlag"), x: m.nowMeta.translation[0], w: m.nowMeta.width }
         infoMeta: { flag: m.top.findNode("infoMetaFlag"), x: m.infoMeta.translation[0], w: m.infoMeta.width }
-        radioStageMeta: { flag: m.top.findNode("radioStageFlag"), w: 1400, centered: true }
+        radioStageMeta: { flag: stageFlag, w: 1400, centered: true, flagWidth: stageFlag.width, row: m.radioStageMetaRow }
     }
     m.infoKeys = m.top.findNode("infoKeys")
 
@@ -162,6 +163,13 @@ sub init()
     m.tvCountsAsked = ""
     m.quality = { url: "", kbps: 0 }
     m.resolveTask = invalid
+    ' What the player was handed for the channel playing (its address and the kind told), or invalid while its
+    ' playlist link is still read; the addresses found to be of another kind than they say; and whether each
+    ' player's last report was a failure.
+    m.loaded = invalid
+    m.untold = NewKeySet()
+    m.failureTold = {}
+    m.gaveUp = false
     m.frozen = { pos: -1.0, secs: 0.0 }
     m.updateState = ""
     m.updateTask = invalid
@@ -2115,21 +2123,27 @@ sub startCurrentStream(info = invalid as Dynamic)
     nextCh = m.current
     showPlayerStatus(Loc("Loading..."))
     waitForStream(true)
+    ' Until this channel's stream is handed to the player, the player still holds the one before.
+    m.loaded = invalid
 
     ' A playlist link is read first: the stream in it plays.
     link = nextCh.url
-    format = ""
+    hls = false
     if isPlaylistLink(link)
         if info = invalid then info = m.playlistLinks[link]
         if info = invalid
-            ' Nothing else plays while the link is read.
+            ' Nothing else plays while the link is read, and the time a stream gets to load only starts once it
+            ' is: reading has a limit of its own, which can be the longer of the two.
             stopPlayers()
+            waitForStream(false)
             startFetch("resolve", link, { headers: streamHeaders(nextCh) })
             return
         end if
-        if info.hls then format = "hls"
+        hls = info.hls
         if info.url <> "" then link = info.url
     end if
+    format = streamKind(nextCh, link, hls)
+    m.loaded = { link: link, kind: format, sure: hls or linkEnding(link) = "m3u8" }
 
     content = CreateObject("roSGNode", "ContentNode")
     content.url = link
@@ -2138,19 +2152,14 @@ sub startCurrentStream(info = invalid as Dynamic)
     ' The quality chosen for this channel: no higher than that level.
     if m.quality.url = nextCh.url and m.quality.kbps > 0 then content.MaxBandwidth = m.quality.kbps
 
+    content.streamFormat = format
     if nextCh.isRadio = true
-        codecVal = ""
-        if nextCh.codec <> invalid then codecVal = nextCh.codec
-        if format = "" then format = guessAudioFormat(link, codecVal)
-        content.streamFormat = format
         stopPlayer(m.videoPlayer)
         m.videoPlayer.visible = false
         m.audioPlayer.content = content
         applyPreviewAudioState()
         m.audioPlayer.control = "play"
     else
-        if format = "" then format = guessVideoFormat(link)
-        content.streamFormat = format
         stopPlayer(m.audioPlayer)
         m.videoPlayer.visible = true
         ' Before the content: after it, the player fails without trying.
@@ -2202,7 +2211,9 @@ end sub
 ' A stream that played and stopped is reloaded, three times in three minutes at most; then it has failed.
 sub reloadOrFail()
     stopPlayers()
+    m.gaveUp = true
     handlePlayerState("error")
+    m.gaveUp = false
 end sub
 
 ' While a stream plays: a position that stands still 8 seconds is a frozen stream (the player still says it
@@ -2250,41 +2261,118 @@ function linkPath(url as String) as String
     return u
 end function
 
+' What a link's path ends with after its last dot, in lower case ("m3u8", "mp3"), or "" when its last part has
+' none. The dots of the server's name and what follows "?" or "#" don't count.
+function linkEnding(url as String) as String
+    found = CreateObject("roRegex", "^https?://[^/]+/(?:.*/)?[^/]*\.([a-z0-9]+)$", "").Match(linkPath(url))
+    if found.Count() < 2 then return ""
+    return found[1]
+end function
+
 ' A link to a playlist of streams (.m3u, .pls) rather than to a stream (.m3u8 is HLS).
 function isPlaylistLink(url as String) as Boolean
-    u = linkPath(url)
-    return Right(u, 4) = ".m3u" or Right(u, 4) = ".pls"
+    e = linkEnding(url)
+    return e = "m3u" or e = "pls"
+end function
+
+' The kind of stream to tell the Roku's player. A playlist link that was read says it itself; else the address or
+' the radio directory does. "" tells none, and the Roku goes by what the stream sends: for a station nothing is
+' known of, and for a stream the player turned down as the kind first told (anotherKind).
+function streamKind(c as Object, link as String, hls as Boolean) as String
+    if hls then return "hls"
+    if m.untold.DoesExist(link) then return ""
+    if c.isRadio = true then return guessAudioFormat(link, c.codec)
+    return guessVideoFormat(link)
+end function
+
+' A stream the Roku's player turned down before any of it played may only be of another kind than was told: a
+' file where a playlist was expected, a playlist behind an address that doesn't end in ".m3u8", a playlist or an
+' MP4 listed as MP3. It is loaded once more with no kind told, and its address is remembered while WorldTV runs, so
+' later starts tell none at once; when it fails that way too, whatever the reason, it is no longer remembered.
+' Only where telling none can help: not the kinds the Roku has to be told (FLAC, DASH...), not an address that
+' says it is HLS or a playlist link that couldn't be read, not after an HTTP error or a timeout (the Roku's -1 and
+' -2), not when WorldTV gave up itself, and never a stream that has played. Returns whether it was loaded again.
+function anotherKind(st as String) as Boolean
+    was = m.loaded
+    if was = invalid or m.playRecorded then return false
+    if was.kind = ""
+        m.untold.Delete(was.link)
+        return false
+    end if
+    if was.sure or m.gaveUp or isPlaylistLink(was.link) then return false
+    if was.kind <> "hls" and was.kind <> "mp3" and was.kind <> "aac" then return false
+    ' An end told with no error has no code of its own: the player may still hold the one before's.
+    if st = "error"
+        code = activePlayer().errorCode
+        if code = -1 or code = -2 then return false
+    end if
+    if m.untold.Count() >= 64 then m.untold = NewKeySet()
+    m.untold[was.link] = true
+    startCurrentStream()
+    return true
+end function
+
+' Whether a player's report isn't the playing channel's own, to be left out: a failure's second telling (toldTwice,
+' by the report itself: read a moment late, the player's state can be another), or anything told while the channel's
+' playlist link is still read, when the player holds nothing of it yet.
+function notItsOwn(player as String, ev as Dynamic, st as String) as Boolean
+    told = st
+    if ev <> invalid then told = ev.getData()
+    if toldTwice(player, told) then return true
+    return m.current <> invalid and m.loaded = invalid
+end function
+
+' The Roku tells a failure twice: "error", then "finished" 2 to 40 ms later. By then the next stream may have been
+' started (another stream of the channel, the next channel, a random one), and the second report was taken for it:
+' it was passed over untried and marked as failing. Returns whether st is that second report, to be left out: a
+' failure told right after an "error", with nothing in between (a stream started after a failure always tells
+' "buffering" first). A failure the Roku tells with "finished" alone (a stream that isn't of the kind told) has no
+' "error" before it.
+function toldTwice(player as String, st as String) as Boolean
+    again = m.failureTold[player] = true and (st = "finished" or st = "error")
+    m.failureTold[player] = (st = "error" and not again)
+    return again
 end function
 
 ' What the link ends with says the format. A Smooth Streaming server also serves HLS and DASH from the same
 ' folder (".isml/hls/x.m3u8", ".ism/manifest(format=mpd-time-csf)"): told it's Smooth, the Roku's player crashes.
 function guessVideoFormat(url as String) as String
     u = linkPath(url)
-    if Right(u, 4) = ".mpd" or Instr(1, u, ".mpd/") > 0 or Instr(1, u, "format=mpd") > 0 then return "dash"
-    if Right(u, 4) = ".mp4" then return "mp4"
-    if Right(u, 4) = ".mkv" then return "mkv"
+    e = linkEnding(url)
+    if e = "mpd" or Instr(1, u, ".mpd/") > 0 or Instr(1, u, "format=mpd") > 0 then return "dash"
+    ' Files: QuickTime's and MPEG-4's play as "mp4", WebM as "mkv" (told "hls", the Roku turns them down).
+    if e = "mp4" or e = "m4v" or e = "mov" then return "mp4"
+    if e = "mkv" or e = "webm" then return "mkv"
     if Right(u, 13) = ".ism/manifest" or Right(u, 14) = ".isml/manifest" then return "ism"
     return "hls"
 end function
 
-function guessAudioFormat(url as String, codec = "" as String) as String
-    u = LCase(url)
-    c = LCase(codec)
-    if Instr(1, u, ".m3u8") > 0 or c = "hls" then return "hls"
-    if Instr(1, u, ".aac") > 0 or Instr(1, c, "aac") > 0 then return "aac"
-    if Instr(1, u, ".flac") > 0 or c = "flac" then return "flac"
-    if Instr(1, u, ".wma") > 0 or c = "wma" then return "wma"
-    return "mp3"
+' A station's kind: by what its address ends with (a server's name or a query with ".aac" in it says nothing), then
+' by the directory's codec. "" when neither says: told "mp3", the Roku plays MP3 alone (it waits for good on AAC and
+' ends a playlist or an MP4 at once), while told nothing it plays MP3, AAC, MP4, WAV and HLS alike. FLAC has to be
+' told. (Measured on a Streaming Stick Plus, 2026-12-27.)
+function guessAudioFormat(url as String, codec = "" as Dynamic) as String
+    e = linkEnding(url)
+    c = ""
+    if IsStr(codec) then c = LCase(codec)
+    if e = "m3u8" or c = "hls" then return "hls"
+    if e = "aac" or Instr(1, c, "aac") > 0 then return "aac"
+    if e = "flac" or c = "flac" then return "flac"
+    if e = "wma" or c = "wma" then return "wma"
+    if e = "mp3" or c = "mp3" then return "mp3"
+    return ""
 end function
 
-sub onVideoState()
+sub onVideoState(ev = invalid as Dynamic)
     st = m.videoPlayer.state
+    if notItsOwn("video", ev, st) then return
     if m.current = invalid or m.current.isRadio = true then return
     handlePlayerState(st)
 end sub
 
-sub onAudioState()
+sub onAudioState(ev = invalid as Dynamic)
     st = m.audioPlayer.state
+    if notItsOwn("audio", ev, st) then return
     if m.current = invalid or not (m.current.isRadio = true) then return
     handlePlayerState(st)
     ' The hint for * comes and goes with the sound.
@@ -2337,6 +2425,7 @@ sub handlePlayerState(st as String)
             startCurrentStream()
             return
         end if
+        if anotherKind(st) then return
         m.streamFailed = true
         refreshInfoKeys()
         waitForStream(false)
@@ -2364,7 +2453,8 @@ end sub
 
 ' A link to a file (an MP3 or MP4), by what it ends with. HLS and DASH (.m3u8, .mpd) can be live.
 function isFileLink(url as String) as Boolean
-    return CreateObject("roRegex", "^https?://[^/]+/.*\.(mp3|mp4|m4a|m4v|aac|ogg|oga|opus|flac|wav|mkv|mov|webm)$", "").IsMatch(linkPath(url))
+    e = linkEnding(url)
+    return e <> "" and Instr(1, " mp3 mp4 m4a m4v aac ogg oga opus flac wav mkv mov webm ", " " + e + " ") > 0
 end function
 
 ' A file of a known length that played to its end (an own link to an MP3 or MP4), unlike a live stream that broke
@@ -2929,13 +3019,24 @@ sub showMetaLine(label as Object, c as Dynamic)
     end if
     label.text = text
     line = m.metaLines[label.id]
-    shift = iifInt(showIcon(line.flag, uri), line.flag.width + 12, 0)
+    shown = showIcon(line.flag, uri)
     if line.centered = true
-        ' Centred with its flag (a LayoutGroup): as wide as its text, cut short only past the line's width.
+        ' Centred with its flag (a LayoutGroup), which keeps a hidden flag's room and the gap after it: without a
+        ' flag neither is there, so the text alone is centred (it stood 26 pixels to the right). A picture with
+        ' no width takes its file's, so a hidden flag has no file either.
+        if line.flagShown <> shown
+            line.flagShown = shown
+            line.flag.width = iifInt(shown, line.flagWidth, 0)
+            if not shown then line.flag.uri = ""
+            line.row.itemSpacings = [iifInt(shown, 12, 0)]
+        end if
+        shift = iifInt(shown, line.flagWidth + 12, 0)
+        ' As wide as its text, cut short only past the line's width.
         label.width = 0
         if label.boundingRect().width > line.w - shift then label.width = line.w - shift
         return
     end if
+    shift = iifInt(shown, line.flag.width + 12, 0)
     label.translation = [line.x + shift, label.translation[1]]
     label.width = line.w - shift
 end sub
@@ -4675,9 +4776,7 @@ function songUrl(c as Dynamic) as String
         if info = invalid or info.hls or info.url = "" then return ""
         link = info.url
     end if
-    codec = ""
-    if IsStr(c.codec) then codec = c.codec
-    if guessAudioFormat(link, codec) = "hls" then return ""
+    if guessAudioFormat(link, c.codec) = "hls" then return ""
     return link
 end function
 
@@ -5917,6 +6016,9 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             return true
         else if key = "play"
             if m.current = invalid or retryStopped() then return true
+            ' While a playlist link is read the player still holds the stream before: Play would start that one
+            ' under this channel's name.
+            if m.loaded = invalid then return true
             player = activePlayer()
             if player.state = "playing"
                 player.control = "stop"
