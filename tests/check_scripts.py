@@ -1,9 +1,10 @@
-"""Checks of the shell scripts (deploy.sh, screenshot.sh), run by tests/run.py."""
+"""Checks of the shell scripts (deploy.sh, package.sh, screenshot.sh), run by tests/run.py."""
 from pathlib import Path
 import os
 import shutil
 import subprocess
 import tempfile
+import zipfile
 
 root = Path(__file__).resolve().parents[1]
 
@@ -48,5 +49,26 @@ def check_release_pruning():
     assert "reverse | .[3:]" in text[publish:prune], "the newest three are kept"
 
 
+def check_package():
+    """The ZIP that deploy.sh installs and the workflow publishes holds the whole app and its license, and nothing
+    else (no tests, notes or .env); one made again leaves nothing of the old file. Both make it with package.sh."""
+    for name in ("deploy.sh", ".github/workflows/release.yml"):
+        text = (root / name).read_text()
+        assert "package.sh" in text and "zip -q" not in text, f"{name} packs the ZIP by itself"
+    with tempfile.TemporaryDirectory() as folder:
+        out = Path(folder) / "app.zip"
+        with zipfile.ZipFile(out, "w") as old:
+            old.writestr("left-over.txt", "old")
+        # A relative name is a file in the folder it is run from, as in the workflow.
+        done = subprocess.run([str(root / "package.sh"), "app.zip"], cwd=folder, capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr
+        with zipfile.ZipFile(out) as packed:
+            names = {name for name in packed.namelist() if not name.endswith("/")}
+            assert packed.read("LICENSE.md") == (root / "LICENSE.md").read_bytes(), "the license is in the ZIP"
+    app = {str(p.relative_to(root)) for d in ("source", "components", "images") for p in (root / d).rglob("*") if p.is_file()}
+    assert names == app | {"manifest", "LICENSE.md"}, f"in the ZIP or missing from it: {names ^ (app | {'manifest', 'LICENSE.md'})}"
+
+
 check_roku_login()
+check_package()
 check_release_pruning()

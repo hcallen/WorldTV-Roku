@@ -14,7 +14,6 @@ sub init()
     m.metaLabel = m.top.findNode("metaLabel")
     m.favIcon = m.top.findNode("favIcon")
     m.chevronIcon = m.top.findNode("chevronIcon")
-    m.primeIcon = m.top.findNode("primeIcon")
     m.lastStyleState = -1
     m.numFont = "font:SmallBoldSystemFont" ' as in ChannelItem.xml
 
@@ -32,6 +31,8 @@ sub onContent()
     m.metaLabel.text = c.description
 
     if m.isCountry or m.isAdd
+        ' The logo the row waited for as a channel's.
+        m.logoWaiting = invalid
         m.numLabel.visible = false
         m.logoTile.visible = false
         m.logoFallback.visible = false
@@ -83,7 +84,6 @@ sub applyFlags(c as Object)
     m.isGroup = (Instr(1, flags, "group") > 0)
     m.isAdd = (Instr(1, flags, "add") > 0)
     m.isFav = (Instr(1, flags, "fav") > 0)
-    m.isPrime = (Instr(1, flags, "prime") > 0)
     m.isPlaying = (Instr(1, flags, "play") > 0)
 end sub
 
@@ -98,7 +98,6 @@ sub onFlagsChanged()
     if c = invalid then return
     applyFlags(c)
     applyChannelMarkers()
-    if m.isCountry then placeSpecialText()
     restyle()
 end sub
 
@@ -135,7 +134,6 @@ sub updateStyle()
     state = nextStyleState(m.isPlaying = true or (m.isCountry = true and m.isGroup <> true))
     if state < 0 then return
     paintCard(state, m.bg, m.nameLabel, m.metaLabel, invalid)
-    showPrimeMark(m.primeIcon, m.isPrime = true, m.metaLabel)
     m.numLabel.color = cardStyle().count[state]
 end sub
 
@@ -168,18 +166,16 @@ end sub
 
 sub onHeldRow()
     updateStyle()
-    if m.logoWaiting <> invalid then showLogo(m.logoWaiting)
+    if m.logoWaiting <> invalid and m.global.heldRow = invalid then showLogo(m.logoWaiting)
 end sub
 
-' A country's or Add row's text, short of prime time's mark when the country has it.
+' A country's or Add row's text.
 sub placeSpecialText()
-    room = iifInt(m.isPrime, 46, 0)
-    placeText(m.nameLabel, 90, 12, room)
-    placeText(m.metaLabel, 90, 58, room)
+    placeText(m.nameLabel, 90, 12)
+    placeText(m.metaLabel, 90, 58)
 end sub
 
-' room: what the text leaves free at its end.
-sub placeText(label as Object, x as Integer, y as Integer, room = 0 as Integer)
+sub placeText(label as Object, x as Integer, y as Integer)
     label.translation = [x, y]
-    label.width = m.textEnd - x - room
+    label.width = m.textEnd - x
 end sub

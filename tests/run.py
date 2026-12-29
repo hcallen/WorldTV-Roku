@@ -295,6 +295,7 @@ def check_translations():
     shown = set()
     for call in re.findall(r'LocF?\(((?:"[^"]*"|iifStr\([^()]*(?:\([^()]*\))?[^()]*\)))', scene):
         shown |= {t for t in re.findall(r'"([^"]*)"', call) if re.search(r"[A-Z*{]", t) or " " in t}
+    shown |= set(re.findall(r'showPlayerStatus\("([^"]*)"\)', scene))
     for call in re.findall(r"countText\((.*)\)", scene):
         shown |= set(re.findall(r'"([^"]*)"', call))
     shown |= set(re.findall(r'keyHint\("[^"]*", "([^"]*)"\)', scene)) | {"or", "Hold"}
@@ -314,6 +315,17 @@ def check_translations():
 
 
 check_translations()
+
+
+def check_recycled_rows():
+    """A channel's row used again for a country or Add forgets the logo it waited for (onHeldRow would draw it)."""
+    body = body_of((root / "components/ChannelItem.brs").read_text(), "onContent", "sub")
+    country = body[body.index("if m.isCountry or m.isAdd"):body.index("    else\n        m.specialIcon.visible = false")]
+    assert "m.logoWaiting = invalid" in country, "a country's row doesn't wait for a channel's logo"
+
+
+assert "path = SongFile()" in body_of(fetch, "RangeGet"), "each song question has its own file"
+check_recycled_rows()
 # The off-device player is stubbed. Check its layout call sites in the real scene.
 assert "updateRadioStage()" not in body_of(scene, "startCurrentStream"), "a retry must not lay out the same radio stage"
 assert "updateRadioStage()" in body_of(scene, "playChannel"), "a new tune must refresh the radio stage"
@@ -340,21 +352,22 @@ functions += [f for f in ["syncCovered", "showNode", "focusArea", "isListOf", "c
                           "setChipText", "chipFont", "updateChipStyles", "hideFilters", "openGroup"] if f not in functions]
 functions += ["saveAllPending", "endSongQuestions", "playedToEnd", "isFileLink"]
 functions += ["askCountries", "fillCountryPicker", "refillPicker", "searchMessage", "channelRow", "showNoRows", "showRecent", "showCustoms", "waitOnFilters", "refreshLocalizedUi", "refreshEmptyList", "switchMode", "backFromFullscreen", "onStatsSelected", "channelListKey", "onKeyEvent", "taskSlots"]
-functions += ["setField", "moveNode", "countText", "longTime", "daysText", "showStatTimes", "showDayBars", "chartHeight", "buildDayBars", "placeBar", "chartStep", "barHeights", "placeNowKeys", "showWatched", "watchedLine", "moveDown", "showSong", "placeSongLine", "placeStageSong"]
-functions += ["primeNow", "inPrime", "primeOnly", "primeCountries", "countryFlags", "primeShows", "primeKeyFor", "listPrimeKey", "syncPrime", "onPrimeTick", "movePrime", "markPrime", "relistPrime", "listRowId", "onChipSelected"]
+functions += ["setField", "moveNode", "countText", "longTime", "minsText", "genreText", "secsText", "secsChoices", "daysText", "showStatTimes", "showDayBars", "chartHeight", "buildDayBars", "placeBar", "chartStep", "barHeights", "placeNowKeys", "showWatched", "watchedLine", "moveDown", "showSong", "placeSongLine", "placeStageSong"]
+functions += ["primeNow", "inPrime", "primeOnly", "primeCountries", "primeShows", "primeKeyFor", "listPrimeKey", "syncPrime", "onPrimeTick", "movePrime", "relistPrime", "listRowId", "onChipSelected"]
 functions += ["dropExpiredFailed", "showSongArt", "cornerIcon", "choiceName", "pairName", "openChoicesPage", "placeHealth", "openSettingOptions", "placeFullStatus", "onRadioLogoStatus", "copySettingsContent"]
 functions += ["useGroups", "saveNewGroups", "groupShown", "modeGroups", "groupNamesOf", "openSavedGroup", "showGroupList", "closeSavedGroup", "groupChips", "groupSorts", "openGroupSort", "sortGroup",
               "openGroupEdit", "deleteGroup", "confirmOption", "onOptionFocused", "openGroupsPage", "groupTitle", "onGroupsPage", "deleteCustom", "groupChanged", "askGroupName", "newGroupRadio", "nameGroup",
               "renameGroup", "resortGroup", "groupRow", "onAddDialogButton", "onAddDialogClosed", "leaveAddDialog", "onChipSelected", "focusUnder", "relinkPlaylist", "refilterList", "refilterFailed"]
 functions += ["noneFoundText", "onInfoTimer", "setInfoBar", "veilHealth"]
 functions += ["metaOf", "statDetails"]
-functions += ["anotherKind", "streamKind", "linkEnding", "toldTwice", "notItsOwn", "onVideoState"]
+functions += ["anotherKind", "streamKind", "linkEnding", "toldTwice", "notItsOwn", "reportedState", "onVideoState"]
+functions += ["groupInPlaylist", "placeInGroup", "InsertedAt", "playInPlaylist", "pickerPrimeKey", "withoutFailed", "tellOldCopy", "relistSearch", "rowAt", "keepBrowseCountry", "countryKey", "healthNow"]
 # The channel info is shown and put away in one place only, where a station's stream health makes way for it.
 assert not re.search(r"(?m)^\s*(if .* then )?m\.infoBar\.visible = ", scene) and scene.count("showNode(m.infoBar") == 1 and "showNode(m.infoBar, shown)" in body_of(scene, "setInfoBar", "sub"), "only setInfoBar shows or hides the channel info"
 functions = list(dict.fromkeys(functions))
 fetch_functions = ["StreamSongTitle", "DirectoryJson", "ValidDirectory", "positiveCount", "executeFetch", "RequestHeaders", "fill", "PlaylistCodes", "StreamLevels", "levelAttr", "PlaylistStream", "JoinStreams", "taskStopped", "RadioGet", "ExtractAttr", "ParseM3uUrls", "GroupList", "IsStreamLine", "MarkedGeoBlocked", "BlankM3uEntry", "ParseM3u",
                    "ParseCountries", "ParseRelease", "ParseRadioStations", "RadioStation", "fieldText", "FoldNames",
-                   "IptvUrl", "CountryListAge", "ChannelListAge", "CachedGet", "ChannelList", "QueryHeaders", "UrlParts", "SocketRequest", "ReplyHead", "IcyTitle", "Utf8Text", "SongText", "M3uName", "CacheRoot", "CacheDir", "CacheMaxFiles", "CacheName", "CacheFileTime", "CacheRead", "CacheWrite"]
+                   "IptvUrl", "CountryListAge", "ChannelListAge", "CachedGet", "ChannelList", "QueryHeaders", "UrlParts", "SocketRequest", "SocketAnswer", "SongFile", "ReplyHead", "IcyTitle", "Utf8Text", "SongText", "M3uName", "CacheRoot", "CacheDir", "CacheMaxFiles", "CacheName", "CacheFileTime", "CacheRead", "CacheWrite"]
 fetch_functions += ["KeptRows", "OldCopy", "ResolveLink", "HostWithPort"]
 fetch_functions += ["ParseSong", "IsPublicHttps"]
 item_base = (root / "components/ItemBase.brs").read_text()
@@ -365,8 +378,6 @@ key_hints = (root / "components/KeyHints.brs").read_text()
 key_hints_functions = ["onHints"]
 country_functions = ["CountryAliases", "SearchCountries", "countryMatch", "sameCountry", 
                      "AlphaStart", "RunLetter", "JumpByLetterIndex", "flagUri"]
-item_functions += ["showPrimeMark"]
-channel_item_functions += ["placeSpecialText"]
 country_functions += ["PrimeZones", "SummerRules", "clockChange", "PrimeTimeAt"]
 i18n_functions = ["Loc", "LocF", "BroadcastLangLabel", "BroadcastLanguages", "BroadcastLangInfo", "BroadcastLangByCode", "MenuLangCodes", "MenuLangLabel"]
 for source, names in ((scene, functions), (fetch, fetch_functions), (i18n, i18n_functions), (countries, country_functions), (item_base, item_functions), (channel_item, channel_item_functions), (key_hints, key_hints_functions)):
@@ -404,7 +415,7 @@ with tempfile.TemporaryDirectory() as folder:
     path = Path(folder)
     (path / "components").mkdir()
     script = path / "suite.brs"
-    checks = ["check", "check_fetch", "check_player", "check_browse", "check_fix_data", "check_fix_perf", "check_fix_player", "check_fix_browse", "check_feat_stats", "check_feat_prime", "check_feat_small", "check_feat_groups", "check_fix_streams"]
+    checks = ["check", "check_fetch", "check_player", "check_browse", "check_fix_data", "check_fix_perf", "check_fix_player", "check_fix_browse", "check_feat_stats", "check_feat_prime", "check_feat_small", "check_feat_groups", "check_fix_streams", "check_fix_review"]
     script.write_text(on_roku(storage + "\n".join((root / f"tests/{name}.brs").read_text() for name in checks)))
     # The second suite runs the scene's own playChannel, enterFullscreen and onKeyEvent, which the first stands in for:
     # everything the scene has, but for what the suite's file defines itself.

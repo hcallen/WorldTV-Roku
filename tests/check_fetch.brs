@@ -793,6 +793,7 @@ end sub
 
 function SocketGet(u as Dynamic, headers as Dynamic, limit as Integer) as Object
     m.plainRequests = m.plainRequests + 1
+    if m.cutTitle = true then return { title: "", location: "", cut: true }
     if m.redirectTo <> invalid then return { title: "", location: m.redirectTo }
     return { location: "https://example.org/redirect", bytes: [] }
 end function

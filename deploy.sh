@@ -7,8 +7,7 @@ source "$DIR/roku-env.sh"
 PKG="$DIR/worldtv-roku.zip"
 
 echo "Packaging $PKG..."
-rm -f "$PKG"
-(cd "$DIR" && zip -q -r "$PKG" manifest source components images)
+"$DIR/package.sh" "$PKG"
 
 echo "Returning Roku to Home screen..."
 curl -s -d "" "http://$ROKU_IP:8060/keypress/Home" >/dev/null 2>&1 || true

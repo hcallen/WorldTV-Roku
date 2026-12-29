@@ -91,6 +91,7 @@ sub Main()
     m.activeGroupType = "tv_country"
     m.browseReq = "tv_country"
     m.tvLangCode = ""
+    m.tvLangOld = false
     m.listToken = 3
     m.picked = []
     m.directoryCache = []
@@ -232,6 +233,7 @@ sub Main()
     checkPerfFixes2()
     checkPlayerFixes2()
     checkStreamFixes()
+    checkReviewOf28()
     checkBrowseFixes2()
     checkStatsFeatures()
     checkPrimeTime()
@@ -245,6 +247,7 @@ sub checkCache()
     m.activeGroupType = "search"
     m.fullscreen = true
     m.searchCountriesMatched = []
+    m.shownCountries = []
     m.lastTvCountry = "ALL"
     m.lastRadioCountry = "ALL"
     for n = 1 to 5
@@ -262,7 +265,7 @@ sub checkCache()
     m.showAddRow = false
     m.playIndex = 7
     savedCurrent = m.current
-    m.shownCountries = [{}, {}]
+    m.shownCountries = [{ code: "FR" }, { code: "PE" }]
     m.current = m.shownChannels[7]
     showPlayingRow()
     check(m.channelList.jumpToItem = 9, "back in the list at the channel playing")
@@ -828,6 +831,7 @@ sub checkReviewFixes()
     m.lastRadioCountry = "ALL"
     m.searchCountriesMatched = []
     m.searchLocalMatches = [{ id: "l", name: "Local News", url: "l" }]
+    m.shownCountries = []
     m.listToken = 20
     m.directoryCache = []
     acceptResult({ token: 20, requestType: "tv_category", param: "news", ok: true, items: [{ id: "n", name: "News 1", url: "n" }, { id: "l", name: "Local News", url: "l" }] }, false)
@@ -1327,6 +1331,7 @@ end sub
 
 ' Stream health: the readings in full screen, from what the player reports, turned on and off from Options.
 sub checkHealth()
+    m.loaded = { link: "http://h.example/x" }
     check(healthState("playing", false) = "playing" and healthState("buffering", false) = "buffering" and healthState("paused", false) = "paused", "the player's states keep their names")
     check(healthState("playing", true) = "error" and healthState("error", false) = "error" and healthState("finished", false) = "ended" and healthState("none", false) = "loading" and healthState("stopped", false) = "loading", "a failed stream is an error, the rest load")
 
@@ -1432,6 +1437,7 @@ sub checkHealth()
     m.sleepEnded = saved.sleep
     m.streamFailed = saved.failed
     m.videoPlayer = saved.video
+    m.loaded = invalid
 end sub
 
 sub checkKeyHints()

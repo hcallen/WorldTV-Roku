@@ -1,4 +1,4 @@
-' Prime time: which countries it is prime time in, their marks, the filter and its counts, and the clock they follow.
+' Prime time: which countries it is prime time in, the filter and its counts, and the clock they follow.
 sub checkPrimeTime()
     checkPrimeHours()
     checkPrimeSummer()
@@ -14,12 +14,12 @@ sub checkPrimeTime()
     checkPrimePicker()
     checkPrimeCounts()
     checkPrimeTimer()
+    checkPrimeWhileAsked()
     checkPrimeNeverUnderHighlight()
     checkPrimeEndsUnderOptions()
     checkPrimeOfOneCountry()
-    checkPrimeMarksInPlace()
+    checkPrimeUnmarked()
     checkPrimeSettings()
-    checkPrimeRow()
     checkEmptyListByMode()
 end sub
 
@@ -281,15 +281,18 @@ sub checkPrimeSearch()
     check(nameList(m.shownCountries) = "United Kingdom", "iptv-org's UK is GB")
 end sub
 
-' The country picker's rows: "FR*" with the mark, "[FR]" chosen.
+' The country picker's rows: "[FR]" chosen, "FR*" with anything else said of it.
 function pickerRows() as String
     out = []
     root = m.countryPickerList.content
     for i = 0 to root.getChildCount() - 1
         row = m.countryPickerItems[i].id
         flags = root.getChild(i).shortDescriptionLine2
-        if Instr(1, flags, "prime") > 0 then row = row + "*"
-        if Instr(1, flags, "selected") > 0 then row = "[" + row + "]"
+        if flags = "selected"
+            row = "[" + row + "]"
+        else if hasText(flags)
+            row = row + "*"
+        end if
         out.Push(row)
     end for
     return out.Join(",")
@@ -317,21 +320,31 @@ sub checkPrimePicker()
         m.lastRadioCountry = "US"
         uk = iifStr(radio, "GB", "UK")
         openCountryPicker("browse")
-        check(pickerRows() = "ALL,FR*," + uk + "*,[US]", "countries in prime time are marked: " + pickerRows())
+        check(pickerRows() = "ALL,FR," + uk + ",[US]" and not primeShows(), "filter off: every country, none marked, and no clock is followed: " + pickerRows())
         SaveSetting("primeOnly", "on")
         openCountryPicker("browse")
-        check(pickerRows() = "ALL,FR*," + uk + "*", "with the filter on, only those: " + pickerRows())
+        check(pickerRows() = "ALL,FR," + uk, "with the filter on, only those: " + pickerRows())
         ' France leaves and the US comes in while France has the highlight.
         m.countryPickerList.currFocusRow = 1.0
         setPrime("GB,US")
         onPrimeTick()
-        check(pickerRows() = "ALL,FR," + uk + "*,[US*]" and m.countryPickerList.jumpToItem = 1, "listed again with the highlight still on France, unmarked: " + pickerRows())
+        check(pickerRows() = "ALL,FR," + uk + ",[US]" and m.countryPickerList.jumpToItem = 1, "listed again with the highlight still on France: " + pickerRows())
         content = m.countryPickerList.content
         content.title = "same"
         onPrimeTick()
         check(m.countryPickerList.content.title = "same", "not made again while the same countries are in prime time")
         openCountryPicker("lang")
-        check(Instr(1, pickerRows(), "*") = 0 and not primeShows(), "other lists have no marks and follow no clock")
+        check(not primeShows(), "other lists follow no clock")
+        ' The categories of one country: only its own prime time lists them again.
+        openCountryPicker("category")
+        content = m.countryPickerList.content
+        content.title = "same"
+        setPrime("FR,US")
+        onPrimeTick()
+        check(m.countryPickerList.content.title = "same", "the US is in prime time still: its categories stay")
+        setPrime("FR")
+        onPrimeTick()
+        check(m.countryPickerList.content.title <> "same", "no longer: counted again")
     end for
 end sub
 
@@ -406,12 +419,33 @@ sub checkPrimeTimer()
     m.shownCountries = [{ code: "FR", name: "France" }]
     m.listPrime = m.prime.key
     syncCovered()
-    check(m.primeTimer.control = "start", "countries on screen, marked: followed without the filter too")
+    check(m.primeTimer.control = "stop" and m.primeTickAt = invalid, "countries on screen, filter off: nothing to follow")
     m.shownCountries = []
     m.activeGroupType = "favorites"
     SaveSetting("primeOnly", "on")
     syncPrime()
     check(m.primeTimer.control = "stop", "Favorites has neither")
+    SaveSetting("primeOnly", "off")
+end sub
+
+' The language's addresses are asked for: a list waits for them, unless an older copy filters it meanwhile.
+sub checkPrimeWhileAsked()
+    freshPrime("FR,US")
+    SaveSetting("primeOnly", "on")
+    m.rawCountryItems = worldMusic()
+    m.browseReq = "tv_category"
+    reapplyCurrentCountryFilter()
+    m.channelList.hasFocus = listUnfocused
+    m.tvLangTask = {}
+    m.tvLangUrls = invalid
+    setPrime("GB,US")
+    onPrimeTick()
+    check(nameList(m.shownChannels) = "Arte,CBS", "filtered when they come")
+    m.tvLangUrls = NewKeySet()
+    onPrimeTick()
+    check(nameList(m.shownChannels) = "BBC,CBS", "with an older copy, at once: " + nameList(m.shownChannels))
+    m.tvLangTask = invalid
+    m.tvLangUrls = invalid
     SaveSetting("primeOnly", "off")
 end sub
 
@@ -543,22 +577,14 @@ sub checkPrimeOfOneCountry()
     m.radioMode = false
 end sub
 
-sub checkPrimeMarksInPlace()
+' Countries found by a search have no mark, in prime time or not.
+sub checkPrimeUnmarked()
     freshPrime("FR")
-    m.shownCountries = [{ code: "FR", name: "France" }, { code: "UK", name: "United Kingdom" }, { code: "US", name: "United States" }]
-    m.rowsRoot = { rows: [{ shortDescriptionLine2: "country|prime" }, { shortDescriptionLine2: "country" }, { shortDescriptionLine2: "country" }], getChild: function(i as Integer) as Object
-            return m.rows[i]
-        end function }
-    m.listPrime = "FR"
-    m.emptyMsg = "untouched"
-    setPrime("GB")
-    m.channelList.hasFocus = listFocused
-    onPrimeTick()
-    rows = m.rowsRoot.rows
-    check(rows[0].shortDescriptionLine2 = "country" and rows[1].shortDescriptionLine2 = "country|prime" and rows[2].shortDescriptionLine2 = "country", "countries found by a search: marked again where they are, under the highlight too")
-    check(m.emptyMsg = "untouched", "the list isn't made again for it")
-    check(countryFlags("UK") = "country|prime" and countryFlags("FR") = "country" and countryFlags("ALL") = "country", "a country's flags")
-    m.shownCountries = []
+    for each code in ["FR", "US"]
+        row = { setFields: testSetFields }
+        countryRow(row, { code: code, name: code })
+        check(row.shortDescriptionLine2 = "country", code + ": nothing said of prime time")
+    end for
 end sub
 
 sub checkPrimeSettings()
@@ -575,23 +601,4 @@ sub checkPrimeSettings()
     applySetting("primeFrom", "6")
     check(m.prime = invalid and Setting("primeFrom") = "6", "other hours are worked out anew")
     SaveSetting("primeFrom", "20")
-end sub
-
-' A country's row draws its mark in the colour of its text, and only with it leaves room for it.
-sub checkPrimeRow()
-    icon = { visible: false }
-    showPrimeMark(icon, false, { color: "0x1" })
-    check(not icon.visible and icon.blendColor = invalid, "no mark")
-    showPrimeMark(icon, true, { color: "0xBFDBFEFF" })
-    check(icon.visible and icon.blendColor = "0xBFDBFEFF", "the mark in the text's colour")
-    m.textEnd = 814
-    m.nameLabel = {}
-    m.metaLabel = {}
-    m.isPrime = false
-    placeSpecialText()
-    check(m.nameLabel.width = 724 and m.metaLabel.width = 724, "a search's country has the row's whole width")
-    m.isPrime = true
-    placeSpecialText()
-    ' The mark is at 788.
-    check(m.nameLabel.translation[0] + m.nameLabel.width <= 780 and m.metaLabel.width = m.nameLabel.width, "with the mark, its text ends before it")
 end sub

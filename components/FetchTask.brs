@@ -300,6 +300,7 @@ function StreamSongTitle(url as String, headers as Object) as Dynamic
         if u.secure then exit for
         got = SocketGet(u, headers, 80000)
         if got = invalid then exit for
+        if got.cut = true then return invalid
         if got.location = "" then return got.title
         link = ResolveLink(u, got.location)
     end for
@@ -315,7 +316,7 @@ function ResolveLink(u as Object, location as String) as String
     scheme = iifStr(u.secure, "https:", "http:")
     if Left(location, 2) = "//" then return scheme + location
     if Left(location, 1) = "/" then return scheme + "//" + HostWithPort(u) + location
-    if Instr(1, location, "://") > 0 then return location
+    if CreateObject("roRegex", "^[a-z][a-z0-9+.-]*://", "i").IsMatch(location) then return location
     path = u.path.Split("?")[0]
     if Left(location, 1) <> "?"
         while Right(path, 1) <> "/"
@@ -373,7 +374,8 @@ function SocketRequest(u as Object, headers as Object) as String
     return out + nl
 end function
 
-' The status and Location of a reply's head (the bytes up to the first empty line): { ok, location }.
+' The status and Location of a reply's head (the bytes up to the first empty line), and whether the stream sends
+' titles: { ok, location, titles }.
 function ReplyHead(bytes as Object) as Object
     text = ""
     n = bytes.Count()
@@ -385,7 +387,7 @@ function ReplyHead(bytes as Object) as Object
     lines = text.Split(Chr(10))
     first = ""
     if lines.Count() > 0 then first = lines[0]
-    out = { ok: (Instr(1, first, " 200") > 0), location: "" }
+    out = { ok: (Instr(1, first, " 200") > 0), location: "", titles: Instr(1, LCase(text), Chr(10) + "icy-metaint:") > 0 }
     if Instr(1, first, " 301") > 0 or Instr(1, first, " 302") > 0 or Instr(1, first, " 303") > 0 or Instr(1, first, " 307") > 0
         for each l in lines
             if LCase(Left(l, 9)) = "location:" then out.location = Mid(l, 10).Trim()
@@ -451,8 +453,14 @@ function SocketGet(u as Object, headers as Object, limit as Integer) as Dynamic
         end if
     end while
     sock.Close()
+    return SocketAnswer(head, title, scan.done or got >= limit)
+end function
+
+' What was read of a stream: { title, location, cut }, invalid when it was refused or nothing came. cut: it sends
+' titles, but the time or the connection ended before one was read whole, which says nothing about the song.
+function SocketAnswer(head as Dynamic, title as String, whole as Boolean) as Dynamic
     if head = invalid or (not head.ok and head.location = "") then return invalid
-    return { title: title, location: head.location }
+    return { title: title, location: head.location, cut: head.ok and head.titles and not whole }
 end function
 
 ' A song from the title its stream sent, read as in the Android app (RadioTrack): { title, art }. Most stations send
@@ -496,12 +504,17 @@ function IsPublicHttps(url as String) as Boolean
     return not CreateObject("roRegex", "\.(local|localhost|lan|home|internal)$", "i").IsMatch(host[1])
 end function
 
+' Not the file of the question before, which may still be ending: the next few have their own.
+function SongFile() as String
+    return "tmp:/song" + (m.top.token mod 4).ToStr() + ".bin"
+end function
+
 ' The first 64 KB of a stream from a server that honours a range (the transfer then ends); nothing from one
 ' that answers without a range, invalid when no good answer came in time.
 function RangeGet(url as String, headers as Object) as Dynamic
     bytes = CreateObject("roByteArray")
     if taskStopped() then return bytes
-    path = "tmp:/song.bin"
+    path = SongFile()
     DeleteFile(path)
     sent = RequestHeaders(headers)
     sent["Icy-MetaData"] = "1"

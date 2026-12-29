@@ -164,6 +164,15 @@ function SaveSetting(key as String, val as String) as Boolean
     return SafeRegWrite("set_" + key, val)
 end function
 
+' Several ([key, value] each) in one write; those that are so already, by default too, aren't written.
+function SaveSettings(values as Object) as Boolean
+    pairs = []
+    for each v in values
+        if Setting(v[0]) <> v[1] then pairs.Push(["set_" + v[0], v[1]])
+    end for
+    return pairs.Count() = 0 or SafeRegWriteMany(pairs)
+end function
+
 ' What a registry key holds, parsed from JSON; invalid when it is missing or unreadable.
 function ReadRegJson(regKey as String) as Dynamic
     reg = WtvReg()
@@ -373,14 +382,18 @@ sub CountMins(entry as Object, mins as Dynamic)
     if entry.mins = invalid then entry.mins = mins else entry.mins = entry.mins + mins
 end sub
 
-' Minutes watched (field "tvMins") or listened ("radioMins") today: in all, for the channel, and for the day.
-' stats.days is one short list: the last day with any (LocalDay), the days in a row up to it, the most in a row
-' ever, then the minutes of TV on the 14 days up to it and those of radio, oldest first.
-sub AddWatchMinutes(stats as Object, field as String, mins as Integer, key as String, today as Integer)
-    ' Not stats[field]: what ParseJson gave has "radiomins" there, which only stats.radioMins finds.
-    if field = "radioMins" then stats.radioMins = stats.radioMins + mins else stats.tvMins = stats.tvMins + mins
+' Minutes a channel was watched.
+sub AddChannelMinutes(stats as Object, key as String, mins as Integer)
     entry = StatEntry(stats, key)
     if entry <> invalid then CountMins(entry, mins)
+end sub
+
+' Minutes watched (field "tvMins") or listened ("radioMins") today: in all and for the day.
+' stats.days is one short list: the last day with any (LocalDay), the days in a row up to it, the most in a row
+' ever, then the minutes of TV on the 14 days up to it and those of radio, oldest first.
+sub AddWatchMinutes(stats as Object, field as String, mins as Integer, today as Integer)
+    ' Not stats[field]: what ParseJson gave has "radiomins" there, which only stats.radioMins finds.
+    if field = "radioMins" then stats.radioMins = stats.radioMins + mins else stats.tvMins = stats.tvMins + mins
     streak = 1
     best = 0
     old = stats.days

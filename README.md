@@ -15,7 +15,7 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with their flags, how many channels each has, a prime-time mark and the letter U while jumping by letter" width="100%"><br><b>Countries (A-Z):</b> Press ◀ ▶ or hold ▲ ▼ to jump from letter to letter</td>
+<td width="50%" valign="top"><img src="docs/screenshots/countries.jpg" alt="The list of countries with their flags, how many channels each has and the letter U while jumping by letter" width="100%"><br><b>Countries (A-Z):</b> Press ◀ ▶ or hold ▲ ▼ to jump from letter to letter</td>
 <td width="50%" valign="top"><img src="docs/screenshots/categories.jpg" alt="The category filter with the number of channels in each category" width="100%"><br><b>Filters:</b> Each choice shows how many channels it would list</td>
 </tr>
 <tr>
@@ -60,7 +60,7 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 - **Countries (A-Z):** Every country with its flag, which is also shown beside each channel's country.
 - **Long lists:** Hold ▲ or ▼ to jump from letter to letter in every A–Z list, filter choices included. The replay button goes back to the filters.
 - **Groups:** Your own TV and radio lists, such as nature, kids or jazz, down to the exact stream you want. Sort each one your way: Custom, A–Z, or by what you watch most often or longest.
-- **Prime time:** See where it's prime time right now, and browse only those countries. You choose the hours.
+- **Prime time:** Browse only the countries where it's prime time right now. You choose the hours.
 - **Recent:** The last channels and stations you played.
 - **Popular worldwide:** The stations most listened to right now.
 - **Random:** Plays something from the list you're looking at.
@@ -118,7 +118,7 @@ WorldTV appears at the end of the Roku's Home screen. New versions install over 
 
 ## Build it yourself
 
-There is nothing to compile: The app is a ZIP of four items in this repository.
+There is nothing to compile: The app is a ZIP of five items in this repository.
 
 **Mac or Linux** (this also installs it on your Roku):
 ```sh
@@ -128,7 +128,7 @@ cp .env.example .env   # then fill in your Roku's address and password
 
 **Windows 10 or newer** (then install the ZIP as above):
 ```bat
-tar -a -c -f WorldTV-Roku.zip manifest source components images
+tar -a -c -f WorldTV-Roku.zip manifest source components images LICENSE.md
 ```
 
 To run the tests on a Mac or Linux, install Python 3 and the BrightScript interpreter (`npm install -g brs@0.45.0`), then run `python3 tests/run.py`.

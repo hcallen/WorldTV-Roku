@@ -356,6 +356,9 @@ sub checkCornerRow()
     check(m.settingsList.content.title = "same", "nothing came or went: the same rows")
     real_showSettingsSection(2)
     check(m.settingsList.jumpToItem = 0, "another section starts at its top")
+    real_showSettingsSection(5)
+    note = m.settingsNote.text.Split(Chr(10))
+    check(Right(note[0], 12) = "WorldTV-Roku" and note[1] = "A Roku app can't install its own updates." and note[2] = "", "About: the address, and below it that updates aren't installed by themselves")
 end sub
 
 ' Chosen in Settings and in the options, each corner with its picture.

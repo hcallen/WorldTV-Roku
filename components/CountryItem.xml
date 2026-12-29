@@ -15,8 +15,6 @@
                color="0xF1F5F9FF" font="font:SmallBoldSystemFont" />
         <Label id="metaLabel" translation="[694, 23]" width="160" height="28"
                horizAlign="right" color="0x8B9BB2FF" font="font:SmallestBoldSystemFont" />
-        <Poster id="primeIcon" translation="[824, 21]" width="32" height="32"
-                uri="pkg:/images/ui/ic_prime.png" visible="false" />
     </children>
     <script type="text/brightscript" uri="pkg:/source/util.brs" />
     <script type="text/brightscript" uri="pkg:/components/ItemBase.brs" />

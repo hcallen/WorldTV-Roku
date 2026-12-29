@@ -116,6 +116,8 @@ end function
 function CatalogRows(cat as Object, nums as Object, f as Object, langsOf as Object) as Object
     rows = NewKeySet()
     order = []
+    ' None of it is in prime time.
+    if f.prime <> invalid and f.prime.Count() = 0 then return order
     for each n in nums
         k = cat.keys[n]
         r = rows[k]

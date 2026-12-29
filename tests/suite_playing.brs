@@ -13,6 +13,7 @@ sub Main()
     checkWatchedAsTuned()
     checkNameOutlivesOptions()
     checkPlayWhileLinkIsRead()
+    checkSurfingKeepsGroup()
     print "Checks passed"
 end sub
 
@@ -33,10 +34,25 @@ sub checkPlayWhileLinkIsRead()
     check(m.videoPlayer.control = "stop" and m.playerStatus.text = "Paused", "and pauses it while it plays")
 end sub
 
+' A channel taken out of its group while it played is remembered as long as its list is surfed in, no longer.
+sub checkSurfingKeepsGroup()
+    freshPlayer()
+    playChannel(m.abc, 0, true)
+    m.surfGone = m.abc[0]
+    zapChannel(1)
+    check(m.current.name = "B" and m.surfGone <> invalid and m.surfGone.name = "A", "surfed on: the list is still that group's")
+    m.channelPlayed = true
+    playChannel([m.abc[2]], 0, true)
+    check(m.surfGone = invalid, "another list: forgotten")
+    switchToPrevious()
+    check(m.current.name = "B" and m.surfGone <> invalid and m.surfGone.name = "A", "the Replay key goes back to B in that group's list")
+end sub
+
 ' Loading in the player: only what the scene does around it.
 sub startCurrentStream(info = invalid as Dynamic)
+    m.loaded = { link: m.current.url, kind: "hls", sure: true }
     m.started.Push(m.current.url)
-    showPlayerStatus(Loc("Loading..."))
+    showPlayerStatus("Loading...")
     waitForStream(true)
 end sub
 
@@ -111,6 +127,7 @@ sub freshPlayer()
     m.watchClock = invalid
     m.watchDirtyMins = 0
     m.watchRemainder = { tvMins: 0, radioMins: 0 }
+    m.watchShares = NewKeySet()
     m.pendingSaves = {}
     m.reloads = []
     m.randomAttempts = 0

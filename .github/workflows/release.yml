@@ -16,7 +16,7 @@ jobs:
 
       - name: Package Roku ZIP
         run: |
-          zip -q -r WorldTV-Roku.zip manifest source components images
+          ./package.sh WorldTV-Roku.zip
           ls -lh WorldTV-Roku.zip
 
       - name: Keep ZIP as a build artifact

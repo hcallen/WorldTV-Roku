@@ -254,10 +254,14 @@ sub checkLongestFromStats()
     once = groupTv("Once")
     items.Push(once)
     RecordChannelPlay(s, once)
-    AddWatchMinutes(s, "tvMins", 5, "tv:N2.us", 100)
-    AddWatchMinutes(s, "tvMins", 90, ChannelKey(once), 100)
-    AddWatchMinutes(s, "tvMins", 6, "tv:N2.us", 101)
-    AddWatchMinutes(s, "tvMins", 20, "tv:N12.us", 101)
+    AddWatchMinutes(s, "tvMins", 5, 100)
+    AddChannelMinutes(s, "tv:N2.us", 5)
+    AddWatchMinutes(s, "tvMins", 90, 100)
+    AddChannelMinutes(s, ChannelKey(once), 90)
+    AddWatchMinutes(s, "tvMins", 6, 101)
+    AddChannelMinutes(s, "tv:N2.us", 6)
+    AddWatchMinutes(s, "tvMins", 20, 101)
+    AddChannelMinutes(s, "tv:N12.us", 20)
     check(s.top.Count() = 10 and s.more.Count() = 3, "some are outside the most played")
     longest = GroupSorted(items, "longest", s)
     check(longest[0].name = "Once" and longest[1].name = "N12" and longest[2].name = "N2" and longest[3].name = "N1", "most minutes first: " + nameList(longest))
@@ -728,19 +732,20 @@ sub checkListHelpers()
     m.optionsOverlay.visible = false
 end sub
 
-' The list of groups has no countries: prime time marks nothing there and has no timer.
+' The list of groups has no countries: prime time has no timer there, with its filter on.
 sub checkGroupsWithoutPrime()
     freshGroups([tvGroup("Kids", [groupTv("A")]), tvGroup("Art", [])])
     m.browseGroup = { visible: true }
     m.rootBg = { visible: true }
     m.primeTimer = { control: "none" }
+    SaveSetting("primeOnly", "on")
     m.rowsRoot = { rows: [{ shortDescriptionLine2: "add" }, { shortDescriptionLine2: "country|group" }, { shortDescriptionLine2: "country|group" }], getChild: testGetChild }
     ' A country comes into prime time while the list is open.
     m.listPrime = "US"
     setPrime("FR,US")
     m.primeTickAt = 5
     onPrimeTick()
-    check(m.rowsRoot.rows[1].shortDescriptionLine2 = "country|group" and m.primeTimer.control = "none", "nothing to mark, no timer")
+    check(m.rowsRoot.rows[1].shortDescriptionLine2 = "country|group" and m.primeTimer.control = "none", "the rows stay, no timer")
     ' Or while full screen covers it.
     m.fullscreen = true
     syncCovered()
@@ -748,13 +753,12 @@ sub checkGroupsWithoutPrime()
     m.fullscreen = false
     syncCovered()
     check(m.browseGroup.visible and m.primeTimer.control = "none" and m.primeTickAt = invalid, "back from full screen: the same")
-    ' Or Groups is the first list opened, with the Prime time filter on.
-    SaveSetting("primeOnly", "on")
+    ' Or Groups is the first list opened.
     m.listPrime = invalid
     m.listStatus = { visible: true }
     m.listCount = {}
     real_setListRows(m.shownCountries, [], true, "")
-    check(m.channelList.content.getChild(1).title = "Kids" and m.primeTimer.control = "none", "the first list, with the filter on")
+    check(m.channelList.content.getChild(1).title = "Kids" and m.primeTimer.control = "none", "the first list")
     ' A timer another list started ends.
     m.primeTickAt = 5
     syncPrime()

@@ -32,8 +32,6 @@
 
         <Poster id="favIcon" translation="[828, 34]" width="32" height="32"
                 uri="pkg:/images/ui/ic_star_gold.png" visible="false" />
-        <Poster id="primeIcon" translation="[788, 34]" width="32" height="32"
-                uri="pkg:/images/ui/ic_prime.png" visible="false" />
         <Poster id="chevronIcon" translation="[828, 33]" width="34" height="34"
                 uri="pkg:/images/ui/ic_chevron.png" visible="false" />
     </children>

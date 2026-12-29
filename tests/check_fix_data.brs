@@ -336,13 +336,16 @@ end function
 
 ' A stream that couldn't be read isn't one that sends no titles.
 sub checkFailedTitles()
-    m.top = { control: "run" }
+    m.top = { control: "run", token: 7 }
     for each code in [0, 404, 503]
         m.rangeCode = code
         check(RealRangeGet("https://ex.org/s", {}) = invalid, "no good answer: " + code.ToStr())
     end for
     m.rangeCode = 200
     check(RealRangeGet("https://ex.org/s", {}) <> invalid, "an answer without a range is one")
+    first = SongFile()
+    m.top.token = 8
+    check(SongFile() <> first, "the next question doesn't share the file of one that may still be ending")
 
     m.plainRequests = 0
     r = fetchAs("now_playing", "rtmp://ex.org/s", NewKeySet())
