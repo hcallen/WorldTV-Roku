@@ -87,7 +87,7 @@ https://github.com/hcallen/WorldTV-Roku/releases/latest/download/WorldTV-Roku.zi
 ```
 
 > [!IMPORTANT]
-> A Roku holds one app installed this way at a time: Installing WorldTV replaces any other.
+> Rokus can only contain one app installed this way at a time: Installing WorldTV replaces any other.
 
 ### First: Turn on developer mode
 1. On the Roku remote, press **Home** 3 times, **Up** 2 times, then **Right, Left, Right, Left, Right**.
