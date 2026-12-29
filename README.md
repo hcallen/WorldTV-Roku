@@ -8,6 +8,8 @@ WorldTV for Roku is a lightweight native Roku app that plays public live TV chan
 
 > [!IMPORTANT]
 > **WorldTV hosts no video or audio; it only plays publicly listed streams.**
+>
+> TV channels are sourced from [iptv-org](https://github.com/iptv-org/iptv), and radio stations are sourced from [radio-browser.info](https://www.radio-browser.info).
 
 ![Search & browse showing Travel channels in the United States, with the left menu, the filters, a live preview and the on-screen key hints](docs/screenshots/guide.jpg)
 
@@ -84,7 +86,8 @@ WorldTV isn't in the Roku store. You install it from a computer on the same home
 https://github.com/hcallen/WorldTV-Roku/releases/latest/download/WorldTV-Roku.zip
 ```
 
-A Roku holds one app installed this way at a time: Installing WorldTV replaces any other.
+> [!IMPORTANT]
+> A Roku holds one app installed this way at a time: Installing WorldTV replaces any other.
 
 ### First: Turn on developer mode
 1. On the Roku remote, press **Home** 3 times, **Up** 2 times, then **Right, Left, Right, Left, Right**.
